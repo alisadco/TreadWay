@@ -1,4 +1,4 @@
-package com.treadbay.backend.shop;
+package com.treadbay.backend.controller;
 
 import com.treadbay.backend.repository.UserRepository;
 import jakarta.validation.Valid;
