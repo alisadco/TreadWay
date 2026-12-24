@@ -1,0 +1,66 @@
+:root { color-scheme: light; --bg: #fff; --page: #f4f5f7; --ink: #172b4d; --muted: #5e6c84; --line: #dfe1e6; --blue: #0c66e4;
+  --text-h: #172b4d; font: 14px/1.45 Inter, system-ui, 'Segoe UI', sans-serif; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+body h1, body h2, body h3 { color: var(--ink); letter-spacing: 0; font-family: inherit; }
+body h2 { font-size: 1.15rem; margin: 0; }
+
+body button, body select, body input { font: inherit; color: var(--ink); border-radius: 4px; }
+body button, body select { background: #f1f2f4; border: 1px solid transparent; padding: 0.4rem 0.75rem; cursor: pointer; }
+body button:hover:not(:disabled) { filter: brightness(0.95); }
+body button:disabled { opacity: 0.45; cursor: default; }
+body input:not([type='color']) { background: #fff; border: 1px solid #8590a2; padding: 0.45rem 0.6rem; }
+body :focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+body .new-button, body .new-ticket .save { background: var(--blue); color: #fff; border: 0; font-weight: 600; }
+
+/* top bar */
+body .topbar { align-items: center; padding: 0.6rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
+body .topbar-left { flex-direction: row; width: min(100%, 30rem); gap: 0.5rem; }
+body .new-button { width: auto; white-space: nowrap; }
+body .topnav { gap: 0.25rem; }
+body .topnav button { flex-direction: row; background: none; font-weight: 500; }
+body .topnav button:hover { background: #f1f2f4; }
+body .topnav span { width: auto; height: auto; border: 0; font-size: 1rem; }
+
+/* board */
+body .board-tools { padding: 0.6rem 1rem 0; }
+body .board { gap: 0.75rem; padding: 0.6rem 1rem 1rem; }
+body .board-column { background: #ebecf0; border-radius: 8px; padding: 0.5rem; gap: 0.5rem; }
+body .board .board-column { flex-basis: calc((100% - 3rem) / 5); }
+body .board-column h2 { font-size: 0.85rem; font-weight: 700; color: var(--muted); padding: 0.25rem; }
+body .board .board-list { height: calc(100dvh - 12rem); gap: 0.5rem; padding: 2px; }
+body .board .ticket { min-height: 0; gap: 0.35rem; padding: 0.65rem 0.75rem; border: 0; border-left: 4px solid var(--status);
+  border-radius: 6px; box-shadow: 0 1px 2px #091e4240; font-family: inherit; }
+body .board-list > div:hover .ticket { background: #f7f8f9; }
+body .ticket header { color: var(--muted); font-size: 0.75rem; }
+body .ticket h3 { font-size: 0.95rem; }
+body .ticket-customer { font-size: 0.8rem; color: var(--muted); }
+body .ticket-price { font-size: 1.05rem; }
+body .board-move { justify-content: flex-end; gap: 0.25rem; font-size: 0.75rem; color: var(--muted); }
+body .board-list button, body .board-move select { padding: 0.1rem 0.45rem; font-size: 0.75rem; }
+body .board-move select { flex: 0 1 8rem; }
+/* with a mouse, card controls stay out of the way until needed */
+@media (hover: hover) {
+  body .board-list > div > button, body .board-list > div > .board-move { opacity: 0; }
+  body .board-list > div:hover > *, body .board-list > div:focus-within > * { opacity: 1; }
+}
+
+/* pop-up windows */
+body .ticket-window { border-radius: 8px; box-shadow: 0 8px 32px #091e4266; }
+body .new-ticket { border: 0; padding: 1.25rem; }
+body .new-ticket fieldset { border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+body legend { font-weight: 600; color: var(--muted); }
+
+/* phones */
+@media (max-width: 700px) {
+  body .topbar-left { width: 100%; }
+  body .topnav { width: 100%; justify-content: space-between; overflow-x: auto; }
+  body .topnav button { flex-direction: column; font-size: 0.75rem; padding: 0.3rem; }
+  body .board { scroll-snap-type: x mandatory; }
+  body .board .board-column { flex-basis: 85vw; scroll-snap-align: center; }
+  body .board .board-list { height: calc(100dvh - 17rem); }
+  body .ticket-window, body .ticket-window:has(.pair) { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+  body input, body select { font-size: 16px; }
+  body .new-ticket .row { flex-wrap: wrap; }
+}
+.pay-badge { align-self: flex-end; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; background: #fff0b3; color: #5f4100; }
+.pay-badge.full { background: #dcfff1; color: #14532d; }

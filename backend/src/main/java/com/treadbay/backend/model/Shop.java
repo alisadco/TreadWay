@@ -18,6 +18,9 @@ public class Shop {
 
     private String phone;
 
+    @Column(name = "join_code")
+    private String joinCode;
+
     @ManyToMany(mappedBy = "shops")
     private Set<User> users = new HashSet<>();
 
@@ -29,6 +32,8 @@ public class Shop {
     public void setName(String name) { this.name = name; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+    public String getJoinCode() { return joinCode; }
+    public void setJoinCode(String joinCode) { this.joinCode = joinCode; }
     public Set<User> getUsers() { return users; }
     public List<Ticket> getTickets() { return tickets; }
 }

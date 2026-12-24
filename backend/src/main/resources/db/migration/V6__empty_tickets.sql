@@ -1,0 +1,2 @@
+ALTER TABLE tickets ALTER COLUMN customer_id DROP NOT NULL;
+ALTER TABLE tickets ALTER COLUMN vehicle_id DROP NOT NULL;

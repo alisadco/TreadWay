@@ -1,0 +1,17 @@
+body #root { width: 100%; max-width: none; margin: 0; border: 0; text-align: left; }
+.topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1rem; }
+.topbar-left { display: flex; flex-direction: column; gap: 0.75rem; width: min(100%, 18rem); }
+.topbar input, .new-button { font: inherit; box-sizing: border-box; width: 100%; padding: 0.7rem; border: 2px solid currentColor; border-radius: 4px; }
+.new-button { font-weight: 700; cursor: pointer; background: #f5c400; color: #1d2125; }
+.topnav { display: flex; gap: 1rem; }
+.topnav button { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; font: inherit; background: none; border: 0; color: inherit; cursor: pointer; }
+.topnav span { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border: 2px solid currentColor; border-radius: 50%; font-size: 1.4rem; }
+.panel { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; }
+.panel select, .panel button { font: inherit; padding: 0.5rem; }
+.board-tools { display: flex; justify-content: flex-end; padding: 0 1rem; }
+.board { padding-top: 0.5rem; }
+.board .board-list { height: calc(100vh - 17rem); min-height: 20rem; max-height: none; }
+.board .ticket { width: 100%; aspect-ratio: auto; min-height: 13rem; }
+.column-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.column-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem; border: 1px solid #777; border-radius: 4px; cursor: grab; }
+.column-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }

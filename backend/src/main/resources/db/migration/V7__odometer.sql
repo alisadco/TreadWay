@@ -1,0 +1,2 @@
+ALTER TABLE tickets ADD COLUMN odo_in INTEGER;
+ALTER TABLE tickets ADD COLUMN odo_out INTEGER;

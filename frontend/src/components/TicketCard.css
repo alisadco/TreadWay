@@ -1,0 +1,36 @@
+.ticket {
+  box-sizing: border-box;
+  width: 16rem;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  text-align: left;
+  background: #fff;
+  color: #1d2125;
+  border: 1px solid #c7ccd1;
+  border-top: 8px solid var(--status, #6b7280);
+  border-radius: 4px;
+  font-family: system-ui, sans-serif;
+}
+.ticket header { display: flex; justify-content: space-between; font-size: 0.85rem; }
+.ticket-status { font-weight: 700; }
+.ticket h3 { margin: 0; font-size: 1.1rem; line-height: 1.25; color: #1d2125; }
+.ticket h3, .ticket-service {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.ticket-service { margin: 0; line-height: 1.35; }
+.ticket-customer { display: flex; flex-direction: column; margin-top: auto; font-size: 0.9rem; }
+.ticket-customer a { color: #1d4ed8; }
+.ticket-price { align-self: flex-end; font-size: 1.4rem; }
+.car-swatch { display: inline-block; width: 1rem; height: 1rem; margin-right: 0.4rem; vertical-align: -0.1rem; border-radius: 50%; border: 1px solid #555; }
+.ticket-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.tag-pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; overflow-wrap: anywhere; }
+.new-ticket .tag-remove { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.new-ticket input[type='color'] { width: 3rem; height: 2.25rem; padding: 0; }
+.service-count { display: inline-block; padding: 0 0.35rem; border-radius: 4px; background: #1d2125; color: #fff; font-size: 0.85em; font-weight: 700; }

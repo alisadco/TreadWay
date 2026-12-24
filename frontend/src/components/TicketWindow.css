@@ -1,0 +1,7 @@
+.ticket-window { box-sizing: border-box; width: min(94vw, 32rem); max-height: 90vh; overflow-y: auto; padding: 0; border: 0; background: var(--bg, Canvas); color: var(--text-h, CanvasText); }
+.ticket-window::backdrop { background: rgb(0 0 0 / 0.5); }
+.ticket-window .new-ticket { width: 100%; margin: 0; }
+.ticket-window:has(.pair) { width: min(96vw, 60rem); min-height: min(32rem, 90vh); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; align-items: start; }
+.pair > div { min-width: 0; }
+.ticket-window .ticket-window:not(:has(.pair)) { width: min(94vw, 32rem); min-height: 0; }

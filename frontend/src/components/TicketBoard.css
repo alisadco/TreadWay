@@ -1,0 +1,14 @@
+.board { display: flex; align-items: flex-start; gap: 1rem; overflow-x: auto; padding: 1rem; text-align: left; }
+.board-column { flex: 0 0 auto; display: flex; flex-direction: column; gap: 0.75rem; width: 16rem; min-height: 20rem; padding: 0.75rem; background: #eef0f2; color: #1d2125; border-radius: 6px; }
+.board-column h2 { margin: 0; font-size: 1rem; color: #1d2125; }
+.board-move { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.25rem; font-size: 0.85rem; }
+.board-move select { flex: 1; }
+.board-add { flex: 0 0 auto; display: flex; flex-direction: column; gap: 0.5rem; width: 14rem; }
+.board-add label { display: flex; flex-direction: column; gap: 0.25rem; }
+.board-add-button { flex: 0 0 auto; padding: 0.75rem 1rem; cursor: pointer; }
+.board-list { display: flex; flex-direction: column; gap: 0.75rem; max-height: 75vh; overflow-y: auto; }
+.board-list > div { flex-shrink: 0; cursor: pointer; }
+.board-list { scrollbar-width: none; }
+.board-list::-webkit-scrollbar { display: none; }
+/* each column is at most a fifth of the board; fewer columns leave blank space */
+.board .board-column { box-sizing: border-box; flex: 0 0 calc((100% - 4rem) / 5); min-width: 14rem; }

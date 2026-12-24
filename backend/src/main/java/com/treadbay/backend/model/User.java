@@ -20,6 +20,10 @@ public class User {
     @Column(name = "full_name")
     private String fullName;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "default_shop_id")
+    private Shop defaultShop;
+
     @ManyToMany
     @JoinTable(name = "user_shops",
         joinColumns = @JoinColumn(name = "user_id"),
@@ -33,5 +37,7 @@ public class User {
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
+    public Shop getDefaultShop() { return defaultShop; }
+    public void setDefaultShop(Shop defaultShop) { this.defaultShop = defaultShop; }
     public Set<Shop> getShops() { return shops; }
 }

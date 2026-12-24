@@ -1,0 +1,1 @@
+ALTER TABLE board_placements ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
