@@ -35,7 +35,7 @@ public class MessageController {
     @PostMapping("/consent")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setConsent(@PathVariable Long shopId, @PathVariable Long customerId,
-            @RequestBody ConsentRequest request, Principal principal) {
+            @Valid @RequestBody ConsentRequest request, Principal principal) {
         messageService.setConsent(shopId, customerId, request, principal);
     }
 

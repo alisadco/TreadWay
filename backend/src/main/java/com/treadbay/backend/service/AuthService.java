@@ -5,11 +5,9 @@ import com.treadbay.backend.dto.RegisterRequest;
 import com.treadbay.backend.model.User;
 import com.treadbay.backend.repository.UserRepository;
 import java.security.Principal;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
@@ -25,12 +23,12 @@ public class AuthService {
     public void register(RegisterRequest request) {
         String email = request.email().toLowerCase();
         if (users.findByEmail(email).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+            throw Errors.conflict("That email already has an account.");
         }
         User user = new User();
         user.setEmail(email);
         user.setPasswordHash(encoder.encode(request.password()));
-        user.setFullName(request.fullName());
+        user.setFullName(request.fullName().trim());
         users.save(user);
     }
 

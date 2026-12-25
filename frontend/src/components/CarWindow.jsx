@@ -3,6 +3,8 @@ import Window from './Window'
 import { CustomerSearch, Field } from './fields'
 import VinScanner from './VinScanner'
 import { cleanVin, decodeVin } from './vin'
+import useErrors from './useErrors'
+import { carErrors, firstError, trimmed } from './validate'
 
 const COLORS = [
   ['White', '#fff'], ['Black', '#111'], ['Gray', '#7a7f85'], ['Silver', '#c9cdd2'], ['Blue', '#1d4ed8'],
@@ -35,8 +37,10 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
     }
     setLooking(false)
   }
+  const errors = carErrors({ ...form, odoIn, odoOut })
+  const shown = useErrors(errors)
   const field = (label, key, props) => (
-    <Field label={label} value={form[key]} set={(v) => setForm({ ...form, [key]: v })} {...props} />
+    <Field label={label} value={form[key]} set={(v) => setForm({ ...form, [key]: v })} {...shown.field(key)} {...props} />
   )
 
   useEffect(() => {
@@ -46,13 +50,13 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
   async function save() {
     setError('')
     const problem = (message) => (window.confirm(`${message}\nClose without saving?`) ? onClose() : setError(message))
-    if (!form.year || !form.make?.trim() || !form.model?.trim()) return problem('Enter a year, make and model.')
-    if (!owner) return problem('Choose an owner first.')
-    if (odoIn !== '' && odoOut !== '' && Number(odoOut) < Number(odoIn)) {
-      return problem('Odometer out can’t be lower than odometer in.')
+    if (firstError(errors)) {
+      shown.showAll()
+      return problem(firstError(errors))
     }
+    if (!owner) return problem('Choose an owner first.')
     try {
-      const data = { ...form, year: Number(form.year) }
+      const data = { ...trimmed(form), year: Number(form.year) }
       let id = car?.id
       if (id) await api.editCar(id, data)
       else id = (await api.addCar(owner.id, data)).id
@@ -82,7 +86,7 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
               onClick={() => setForm({ ...form, color: name })} />
           ))}
         </fieldset>
-        <div className="row">{field('Make', 'make')}{field('Model', 'model')}</div>
+        <div className="row">{field('Make', 'make', { maxLength: 60 })}{field('Model', 'model', { maxLength: 60 })}</div>
         <div className="row">
           {field('VIN', 'vin', { maxLength: 17 })}
           <button type="button" onClick={() => setScanning(!scanning)}>{scanning ? 'Stop' : 'Scan'}</button>
@@ -91,11 +95,11 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
           </button>
         </div>
         {scanning && <VinScanner onScan={lookUp} />}
-        {field('Trim', 'trim')}
+        {field('Trim', 'trim', { maxLength: 100 })}
         <div className="row">{field('License plate', 'plate', { maxLength: 10 })}{field('Plate state', 'plateState', { maxLength: 2 })}</div>
         <div className="row">
-          <Field label="Odometer in" type="number" min="0" value={odoIn} set={setOdoIn} />
-          <Field label="Odometer out" type="number" min="0" value={odoOut} set={setOdoOut} />
+          <Field label="Odometer in" type="number" min="0" value={odoIn} set={setOdoIn} {...shown.field('odoIn')} />
+          <Field label="Odometer out" type="number" min="0" value={odoOut} set={setOdoOut} {...shown.field('odoOut')} />
         </div>
 
         <fieldset>

@@ -4,6 +4,7 @@ import com.treadbay.backend.dto.CarDto;
 import com.treadbay.backend.dto.CarMatchResponse;
 import com.treadbay.backend.service.CarService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import java.security.Principal;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,7 +26,8 @@ public class CarController {
     }
 
     @GetMapping("/cars")
-    public List<CarMatchResponse> search(@PathVariable Long shopId, @RequestParam String q, Principal principal) {
+    public List<CarMatchResponse> search(@PathVariable Long shopId, @RequestParam @Size(max = 100) String q,
+            Principal principal) {
         return carService.search(shopId, q, principal);
     }
 

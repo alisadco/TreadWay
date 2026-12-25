@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Field } from './fields'
+import useErrors from './useErrors'
+import { firstError, loginErrors, registerErrors } from './validate'
 import './AuthForm.css'
 
 export default function AuthForm({ mode = 'login', error = '', busy = false, onSubmit, onSwitchMode }) {
@@ -6,30 +9,31 @@ export default function AuthForm({ mode = 'login', error = '', busy = false, onS
   const registering = mode === 'register'
   const action = registering ? 'Create account' : 'Log in'
 
+  const errors = registering ? registerErrors(values) : loginErrors(values)
+  const shown = useErrors(errors)
+
   const field = (name, label, type, extra) => (
-    <label>
-      {label}
-      <input
-        type={type}
-        value={values[name]}
-        onChange={(e) => setValues({ ...values, [name]: e.target.value })}
-        required
-        {...extra}
-      />
-    </label>
+    <Field label={label} type={type} value={values[name]} set={(v) => setValues({ ...values, [name]: v })}
+      {...shown.field(name)} {...extra} />
   )
 
+  function submit(e) {
+    e.preventDefault()
+    if (firstError(errors)) return shown.showAll()
+    onSubmit(values)
+  }
+
   return (
-    <form className="card" onSubmit={(e) => { e.preventDefault(); onSubmit(values) }}>
+    <form className="card" noValidate onSubmit={submit}>
       <h1>TreadBay</h1>
       {registering && field('fullName', 'Full name', 'text', { autoComplete: 'name', maxLength: 120 })}
       {field('email', 'Email', 'email', { autoComplete: 'email' })}
       {field('password', 'Password', 'password', registering
-        ? { autoComplete: 'new-password', minLength: 8, maxLength: 72 }
+        ? { autoComplete: 'new-password', maxLength: 72 }
         : { autoComplete: 'current-password' })}
       {error && <p className="error" role="alert">{error}</p>}
       <button className="btn-primary" type="submit" disabled={busy}>{busy ? 'Please wait…' : action}</button>
-      <button type="button" className="link" onClick={onSwitchMode}>
+      <button type="button" className="link" onClick={() => { shown.hideAll(); onSwitchMode() }}>
         {registering ? 'I already have an account' : 'Create a new account'}
       </button>
     </form>

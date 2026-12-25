@@ -9,5 +9,7 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long>, JpaSpec
 
     Optional<Vehicle> findByIdAndShopId(Long id, Long shopId);
 
+    Optional<Vehicle> findByShopIdAndVin(Long shopId, String vin);
+
     boolean existsByIdAndOwnersId(Long id, Long customerId);
 }

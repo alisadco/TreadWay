@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import TicketCard from './TicketCard'
+import { columnProblem } from './validate'
 import './TicketBoard.css'
 
 const COLORS = ['#6b7280', '#1d4ed8', '#f5c400', '#15803d', '#b42318', '#7e22ce']
@@ -36,10 +37,8 @@ export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns =
   function addColumn(e) {
     e.preventDefault()
     const title = name.trim()
-    if (!title) return setError('Type a column name.')
-    if (columns.some((c) => c.name.toLowerCase() === title.toLowerCase())) {
-      return setError('You already have a column with that name.')
-    }
+    const problem = columnProblem(name, columns)
+    if (problem) return setError(problem)
     const next = [...columns.slice(0, -1), { id: crypto.randomUUID(), name: title }, INVOICE]
     setColumns(next)
     report(next, layout)

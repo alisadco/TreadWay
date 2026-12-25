@@ -1,6 +1,8 @@
 package com.treadbay.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.treadbay.backend.model.InventoryItem;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -17,6 +19,12 @@ public record InventoryItemDto(
     @NotNull @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal minQty,
     @NotNull @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal maxQty
 ) {
+    @JsonIgnore
+    @AssertTrue(message = "Max can’t be lower than min")
+    public boolean isRangeInOrder() {
+        return minQty == null || maxQty == null || maxQty.compareTo(minQty) >= 0;
+    }
+
     public static InventoryItemDto from(InventoryItem i) {
         return new InventoryItemDto(i.getId(), i.getName(), i.getPrice(), i.getCost(), i.getQuantity(),
             i.getMinQty(), i.getMaxQty());

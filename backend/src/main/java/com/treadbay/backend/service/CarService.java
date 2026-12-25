@@ -44,6 +44,7 @@ public class CarService {
     public CarDto add(Long shopId, Long customerId, CarDto car, Principal principal) {
         access.requireMember(shopId, principal);
         Customer owner = lockCustomer(shopId, customerId);
+        requireUnusedVin(shopId, null, car);
         Vehicle vehicle = new Vehicle();
         vehicle.setShop(shops.getReferenceById(shopId));
         copyDetails(car, vehicle);
@@ -55,6 +56,7 @@ public class CarService {
 
     public void edit(Long shopId, Long carId, CarDto car, Principal principal) {
         access.requireMember(shopId, principal);
+        requireUnusedVin(shopId, carId, car);
         vehicles.findByIdAndShopId(carId, shopId).ifPresent(vehicle -> copyDetails(car, vehicle));
     }
 
@@ -74,6 +76,14 @@ public class CarService {
     // locking stops two requests from linking or unlinking the same car at once
     private Customer lockCustomer(Long shopId, Long customerId) {
         return customers.findLockedByIdAndShopId(customerId, shopId).orElseThrow(Errors::badRequest);
+    }
+
+    private void requireUnusedVin(Long shopId, Long carId, CarDto car) {
+        String vin = cleanCode(car.vin());
+        if (vin.isEmpty()) return;
+        vehicles.findByShopIdAndVin(shopId, vin).filter(other -> !other.getId().equals(carId)).ifPresent(other -> {
+            throw Errors.conflict("Another car in this shop already has that VIN.");
+        });
     }
 
     private void copyDetails(CarDto from, Vehicle to) {
