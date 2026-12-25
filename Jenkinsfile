@@ -14,19 +14,40 @@ pipeline {
         APP = 'docker compose -p treadbay -f deploy/compose.yaml'
     }
     stages {
+        stage('Clear old results') {
+            steps { dir('results') { deleteDir() } }
+        }
         stage('Test') {
             parallel {
                 stage('Backend') {
                     steps {
                         sh 'docker build --target test -t treadbay-backend-test backend'
                         // the tests start their own Postgres, so they need Docker
-                        sh '''docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \\
+                        sh '''docker run --name treadbay-backend-test-$TAG -v /var/run/docker.sock:/var/run/docker.sock \\
                             --add-host host.docker.internal:host-gateway -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \\
                             treadbay-backend-test'''
                     }
+                    post {
+                        always {
+                            sh '''mkdir -p results/backend
+                                docker cp treadbay-backend-test-$TAG:/app/target/surefire-reports results/backend || true
+                                docker cp treadbay-backend-test-$TAG:/app/target/failsafe-reports results/backend || true
+                                docker rm -f -v treadbay-backend-test-$TAG'''
+                        }
+                    }
                 }
                 stage('Frontend') {
-                    steps { sh 'docker build --target test --output type=cacheonly frontend' }
+                    steps {
+                        sh 'docker build --target test -t treadbay-frontend-test frontend'
+                        sh 'docker run --name treadbay-frontend-test-$TAG treadbay-frontend-test'
+                    }
+                    post {
+                        always {
+                            sh '''mkdir -p results/frontend
+                                docker cp treadbay-frontend-test-$TAG:/app/TEST-frontend.xml results/frontend || true
+                                docker rm -f -v treadbay-frontend-test-$TAG'''
+                        }
+                    }
                 }
             }
         }
@@ -34,10 +55,15 @@ pipeline {
             steps { sh '$E2E build' }
         }
         stage('Browser tests') {
-            steps { sh '$E2E run --rm e2e' }
+            steps { sh '$E2E run --name treadbay-e2e-test-$TAG e2e' }
             post {
                 failure { sh '$E2E logs --no-color --tail 200 backend web' }
-                always { sh '$E2E down -v' }   // only the throwaway test containers and their database
+                always {
+                    sh '''mkdir -p results/browser
+                        docker cp treadbay-e2e-test-$TAG:/e2e/TEST-browser.xml results/browser || true
+                        docker rm -f -v treadbay-e2e-test-$TAG || true'''
+                    sh '$E2E down -v'   // only the throwaway test containers and their database
+                }
             }
         }
         stage('Deploy') {
@@ -54,5 +80,8 @@ pipeline {
                 }
             }
         }
+    }
+    post {
+        always { junit 'results/**/TEST-*.xml' }   // the build's Test Result page
     }
 }

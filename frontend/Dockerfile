@@ -5,7 +5,7 @@ RUN npm ci
 COPY . .
 
 FROM deps AS test
-RUN npm test
+CMD ["npm", "test", "--", "--reporter=default", "--reporter=junit", "--outputFile.junit=TEST-frontend.xml"]
 
 FROM deps AS build
 RUN npm run build
