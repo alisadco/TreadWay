@@ -28,7 +28,7 @@ Open `http://<truenas-ip>:8090`, enter that password, choose **Install suggested
 
 Whoever controls this Jenkins controls the whole server, so use a strong password and never open port 8090 to the internet.
 
-**Already have Jenkins on TrueNAS?** It also works if its container has the Docker command line with the compose and buildx plugins, access to `/var/run/docker.sock`, and the Pipeline, Git, Credentials Binding, Plain Credentials and Timestamper plugins. The standard Jenkins app doesn't include Docker.
+**Already have Jenkins on TrueNAS?** It also works if its container has the Docker command line with the compose and buildx plugins, access to `/var/run/docker.sock`, and the Pipeline, Git, Credentials Binding, Plain Credentials, Timestamper and JUnit plugins. The standard Jenkins app doesn't include Docker.
 
 ## 3. Add the settings
 
@@ -54,6 +54,7 @@ The first build downloads everything and takes the longest. The app is then at `
 
 ## Good to know
 
+- **Test results:** open a build and choose **Test Result**. The job page shows a graph over time.
 - **Backups:** add a periodic snapshot task for the database dataset. Updates can change the database, and a snapshot is the only way to undo that.
 - **Going back a version:** each build keeps its images, tagged with the build number. In a copy of this repository on the server, with your settings file next to it, run this with the number you want:
 
