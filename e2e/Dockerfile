@@ -3,4 +3,4 @@ WORKDIR /e2e
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-CMD ["pytest", "-v", "--junitxml=TEST-browser.xml"]
+CMD ["pytest", "-v", "--tb=short", "--junitxml=TEST-browser.xml"]
