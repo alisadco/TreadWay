@@ -123,4 +123,6 @@ $env:TWILIO_FROM_NUMBER="+1..."
 
 Open http://localhost:5173 and create an account. For Storybook, run `npm run storybook` in `frontend`.
 
+To run it on a TrueNAS server, tested and updated by Jenkins, see [deploy/README.md](deploy/README.md).
+
 Database changes go in new files under `backend/src/main/resources/db/migration`. Don't edit a migration that has already run.
