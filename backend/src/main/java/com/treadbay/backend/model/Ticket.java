@@ -57,7 +57,6 @@ public class Ticket {
     private Instant createdAt;
 
     public Long getId() { return id; }
-    public Shop getShop() { return shop; }
     public void setShop(Shop shop) { this.shop = shop; }
     public Customer getCustomer() { return customer; }
     public void setCustomer(Customer customer) { this.customer = customer; }

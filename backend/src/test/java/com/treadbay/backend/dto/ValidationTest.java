@@ -78,7 +78,8 @@ class ValidationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"[]", "[{\"kind\":\"part\",\"name\":\"Tire\",\"qty\":4,\"price\":99.99,\"inventoryId\":7}]",
-        "[{\"kind\":\"labor\",\"name\":\"Labor\",\"qty\":0.133333,\"price\":150,\"charge\":20}]"})
+        "[{\"kind\":\"labor\",\"name\":\"Labor\",\"qty\":0.133333,\"price\":150,\"charge\":20}]",
+        "[{\"kind\":\"part\",\"name\":\"Tire\",\"qty\":4,\"price\":1,\"inventoryId\":null}]"})
     void goodItems(String items) {
         ok(line(items, null));
         ok(new CannedServiceDto("Tires", items));
@@ -88,18 +89,45 @@ class ValidationTest {
     @ValueSource(strings = {"", "nope", "{}", "[] x", "[null]", "[1]", "[{\"kind\":\"gift\",\"name\":\"a\",\"qty\":1,\"price\":1}]",
         "[{\"kind\":\"misc\",\"name\":\" \",\"qty\":1,\"price\":1}]", "[{\"kind\":\"misc\",\"name\":\"a\",\"qty\":-1,\"price\":1}]",
         "[{\"kind\":\"misc\",\"name\":\"a\",\"qty\":1,\"price\":\"1\"}]", "[{\"kind\":\"misc\",\"name\":\"a\",\"qty\":1}]",
+        "[{\"kind\":\"misc\",\"name\":\"a\",\"qty\":1,\"price\":1000000}]", "[{\"kind\":5,\"name\":\"a\",\"qty\":1,\"price\":1}]",
+        "[{\"kind\":\"misc\",\"qty\":1,\"price\":1}]", "[{\"kind\":\"misc\",\"name\":5,\"qty\":1,\"price\":1}]",
         "[{\"kind\":\"part\",\"name\":\"a\",\"qty\":1,\"price\":1,\"inventoryId\":\"x\"}]",
-        "[{\"kind\":\"part\",\"name\":\"a\",\"qty\":1,\"price\":1,\"inventoryId\":1e30}]"})
+        "[{\"kind\":\"part\",\"name\":\"a\",\"qty\":1,\"price\":1,\"inventoryId\":1e30}]",
+        "[{\"kind\":\"part\",\"name\":\"a\",\"qty\":1,\"price\":1,\"inventoryId\":99999999999999999999}]"})
     void badItems(String items) {
         bad(line(items, null));
         bad(new CannedServiceDto("Tires", items));
     }
 
     @Test
+    void itemNamesHaveALimit() {
+        String item = "[{\"kind\":\"misc\",\"name\":\"%s\",\"qty\":1,\"price\":1}]";
+        ok(line(item.formatted("a".repeat(200)), null));
+        bad(line(item.formatted("a".repeat(201)), null));
+    }
+
+    @Test
+    void missingValuesAreReportedOnceNotAsCrashes() {
+        assertEquals(1, VALIDATOR.validate(new CarDto(null, null, "Honda", "Civic", null, null, null, null, null)).size());
+        ok(car(2019, " ", null, null));
+        bad(new CarDto(null, null, "Honda", "Civic", null, null, null, null, "123"));
+        bad(new RegisterRequest("a@b.com", null, "Sam"));
+        bad(new InventoryItemDto(null, "Tire", ONE, ONE, ONE, null, ONE));
+        bad(new InventoryItemDto(null, "Tire", ONE, ONE, ONE, ONE, null));
+        bad(new BoardDto(null, null));
+        bad(new BoardDto(List.of(new ColumnDto("a", null)), List.of()));
+    }
+
+    @Test
     void discounts() {
+        ok(line(null, "{\"value\":100,\"percent\":true}")); // a discount unless it says otherwise
+        bad(line(null, "{\"value\":101,\"percent\":true}"));
+        bad(line(null, "nope"));
+        bad(line(null, "{\"kind\":5}"));
         ok(line(null, "{}"));
         ok(line(null, "{\"base\":5,\"kind\":\"discount\",\"value\":100,\"percent\":true,\"rate\":6,\"taxLabor\":false}"));
         ok(line(null, "{\"kind\":\"surcharge\",\"value\":150,\"percent\":true}"));
+        ok(line(null, "{\"kind\":\"discount\",\"value\":150,\"percent\":false}")); // dollars, not percent
         bad(line(null, "{\"kind\":\"discount\",\"value\":101,\"percent\":true}"));
         bad(line(null, "{\"kind\":\"gift\",\"value\":1}"));
         bad(line(null, "{\"value\":-1}"));
