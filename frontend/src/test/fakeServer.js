@@ -27,6 +27,7 @@ const defaults = () => ({
     { name: 'Four tires', items: '[{"kind":"part","inventoryId":5,"name":"Tire","qty":4,"price":100}]' },
     { name: 'Flat repair', items: '[{"kind":"misc","name":"Patch","qty":1,"price":30}]' },
   ],
+  'GET /reports/revenue': [{ start: '2026-03-01', payments: 1, revenue: 100, tax: 0, cost: 60, profit: 40 }],
   'GET /profile': { name: 'Tires', phone: '', address: '1 Main', logo: '', taxRate: 0, taxLabor: false },
 })
 
@@ -69,6 +70,7 @@ export function startFakeServer() {
     cleanup()
     vi.unstubAllGlobals()
     localStorage.clear()
+    window.history.replaceState(null, '', '/') // back to the first page
   })
 }
 

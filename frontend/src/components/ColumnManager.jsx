@@ -51,8 +51,9 @@ export default function ColumnManager({ shopId, onChanged }) {
   }
 
   return (
-    <fieldset>
-      <legend>Your columns (drag to reorder)</legend>
+    <section className="box">
+      <h3>Board columns</h3>
+      <small>Drag to reorder. Estimate always comes first and Invoice last.</small>
       {board?.columns.length === 0 && <span>No added columns yet.</span>}
       <ul className="column-list">
         {board?.columns.map((column, i) => (
@@ -75,6 +76,6 @@ export default function ColumnManager({ shopId, onChanged }) {
         ))}
       </ul>
       {error && <p role="alert">{error}</p>}
-    </fieldset>
+    </section>
   )
 }

@@ -1,7 +1,5 @@
-import './TicketCard.css'
 import CardTags from './CardTags'
-
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+import { money } from './money'
 
 const CAR_COLORS = {
   White: '#fff', Black: '#111', Gray: '#7a7f85', Silver: '#c9cdd2', Blue: '#1d4ed8', Red: '#c81e1e',
@@ -17,41 +15,43 @@ function groupServices(service) {
   return [...counts]
 }
 
-export default function TicketCard({ id, status, color, car, customerName, phone, service, price, plate, tags = [], paid = 0, onTags }) {
+export default function TicketCard({ id, car, customerName, phone, service, price, plate, tags = [], paid = 0, onTags }) {
   const paint = CAR_COLORS[car?.split(' ')[0]]
 
   const services = groupServices(service)
 
   return (
-    <article className="ticket" style={{ '--status': color }}>
+    <article className="ticket">
       <header>
-        <span>#{id}{plate && ` | ${plate}`}</span>
-        <span className="ticket-status">{status}</span>
+        <span>#{id}</span>
+        {plate && <span className="plate">{plate}</span>}
       </header>
       <h3 title={car}>
         {paint && <span className="car-swatch" style={{ background: paint }} aria-hidden="true" />}
         {car || 'No vehicle'}
       </h3>
-      {(onTags || tags.length > 0) && <CardTags tags={tags} onSave={onTags} />}
-      <p className="ticket-service" title={services.map(([name, n]) => (n > 1 ? `${name} x${n}` : name)).join(', ')}>
-        {services.map(([name, n], i) => (
-          <span key={name}>
-            {i > 0 && ', '}
-            {name}
-            {n > 1 && <> <span className="service-count">x{n}</span></>}
-          </span>
-        ))}
-      </p>
       <div className="ticket-customer">
         <span>{customerName || 'No customer'}</span>
         {phone ? <a href={`tel:${phone}`}>{phone}</a> : <span>No phone</span>}
       </div>
-      {paid > 0 && (
-        <span className={`pay-badge ${paid >= price ? 'full' : ''}`}>
-          {paid >= price ? 'Paid' : `Deposit ${money.format(paid)}`}
-        </span>
+      {services.length > 0 && (
+        <p className="ticket-service" title={services.map(([name, n]) => (n > 1 ? `${name} x${n}` : name)).join(', ')}>
+          {services.map(([name, n], i) => (
+            <span key={name}>
+              {i > 0 && ', '}
+              {name}
+              {n > 1 && <> <span className="service-count">x{n}</span></>}
+            </span>
+          ))}
+        </p>
       )}
-      <strong className="ticket-price">{money.format(price || 0)}</strong>
+      {(onTags || tags.length > 0) && <CardTags tags={tags} onSave={onTags} />}
+      <footer>
+        {paid > 0 && (
+          <span className={paid >= price ? 'badge good' : 'badge'}>{paid >= price ? 'Paid' : `Deposit ${money(paid)}`}</span>
+        )}
+        <strong className="ticket-price">{money(price)}</strong>
+      </footer>
     </article>
   )
 }

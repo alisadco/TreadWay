@@ -29,14 +29,14 @@ export default function ShopProfile({ shopId }) {
   )
 
   return (
-    <fieldset>
-      <legend>Receipt and tax</legend>
+    <section className="box">
+      <h3>Receipt and tax</h3>
       {field('Address ', 'address', { maxLength: 200 })}
       {field('Phone ', 'phone', { type: 'tel', maxLength: 30 })}
       {field('Sales tax (%) ', 'taxRate', { type: 'number', min: 0, max: 30, step: 0.001 })}
-      <label><input type="checkbox" checked={form.taxLabor} onChange={(e) => change({ taxLabor: e.target.checked })} /> Also tax labor</label>
+      <label className="check"><input type="checkbox" checked={form.taxLabor} onChange={(e) => change({ taxLabor: e.target.checked })} /> Also tax labor</label>
       <LogoInput logo={form.logo} onChange={(logo) => change({ logo })} />
       {message && <span role="status">{message}</span>}
-    </fieldset>
+    </section>
   )
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Window from './Window'
+import Window, { WindowHead } from './Window'
 import { Field, describe } from './fields'
 import useErrors from './useErrors'
 import { customerErrors, firstError, trimmed } from './validate'
@@ -47,39 +47,54 @@ export default function CustomerWindow({ api, customer, prefill, onSaved, onAddC
 
   return (
     <Window onClose={finish}>
-      <div className="new-ticket">
-        <h2>Customer</h2>
-        <div className="row">{field('First', 'firstName', { maxLength: 59 })}{field('Last', 'lastName', { maxLength: 60 })}</div>
-        {field('Phone number', 'phone', { type: 'tel', maxLength: 30 })}
-        {field('Email', 'email', { type: 'email', maxLength: 255 })}
-        <div className="row">{field('Address', 'address', { maxLength: 200 })}{field('City', 'city', { maxLength: 80 })}</div>
-        <div className="row">{field('State', 'state', { maxLength: 2 })}{field('Zip code', 'zip', { maxLength: 10 })}</div>
+      <WindowHead onClose={finish}><h2>Customer</h2></WindowHead>
+      <div className="window-body stack">
+        <section className="box">
+          <div className="row">{field('First', 'firstName', { maxLength: 59 })}{field('Last', 'lastName', { maxLength: 60 })}</div>
+          <div className="row">
+            {field('Phone number', 'phone', { type: 'tel', maxLength: 30 })}
+            {field('Email', 'email', { type: 'email', maxLength: 255 })}
+          </div>
+          {field('Address', 'address', { maxLength: 200 })}
+          <div className="row">
+            {field('City', 'city', { maxLength: 80 })}
+            {field('State', 'state', { maxLength: 2 })}
+            {field('Zip code', 'zip', { maxLength: 10 })}
+          </div>
+        </section>
 
-        <fieldset>
-          <legend>Cars</legend>
+        <section className="box">
+          <div className="bar">
+            <h3 className="grow">Vehicles</h3>
+            <button className="btn-small" type="button" onClick={() => attempt(async () => onAddCar(await save()))}>+ Add car</button>
+          </div>
           {customer?.cars.map((c) => (
-            <div key={c.id} className="row">
-              <button type="button" onClick={() => attempt(async () => {
+            <div key={c.id} className="list-row">
+              <button className="link" type="button" onClick={() => attempt(async () => {
                 if (JSON.stringify(form) !== initial) onSaved(await save())
                 onEditCar(c)
               })}>{describe(c)}</button>
-              <button type="button" onClick={() => window.confirm(`Remove ${describe(c)}?`) && attempt(async () => {
+              <button className="btn-small btn-danger" type="button" onClick={() => window.confirm(`Remove ${describe(c)}?`) && attempt(async () => {
                 await api.removeCar(customer.id, c.id)
                 onSaved(await api.getCustomer(customer.id), c.id)
               })}>Remove</button>
             </div>
           ))}
-          <button type="button" onClick={() => attempt(async () => onAddCar(await save()))}>+ Add car</button>
-        </fieldset>
+        </section>
 
         {customer && (
-          <button type="button" onClick={() => attempt(async () =>
-            setHistory(await api.history('customerId', customer.id)))}>Customer history</button>
+          <section className="box">
+            <div className="bar">
+              <h3 className="grow">Past visits</h3>
+              <button className="btn-small" type="button" onClick={() => attempt(async () =>
+                setHistory(await api.history('customerId', customer.id)))}>Customer history</button>
+            </div>
+            {history?.map((r) => <p className="list-row" key={r.id}>#{r.id}, {r.date}: {r.service || 'No service'}, ${r.price}</p>)}
+          </section>
         )}
-        {history?.map((r) => <p key={r.id}>#{r.id}, {r.date}: {r.service || 'No service'}, ${r.price}</p>)}
 
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button type="button" onClick={finish}>Close</button>
+        {error && <p role="alert">{error}</p>}
+        <div className="window-foot"><button className="btn-primary" type="button" onClick={finish}>Done</button></div>
       </div>
     </Window>
   )

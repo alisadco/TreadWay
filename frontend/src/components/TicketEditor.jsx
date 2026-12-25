@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react'
 import CustomerWindow from './CustomerWindow'
 import CarWindow from './CarWindow'
-import { CustomerSearch, Field, FieldError, SearchField, describe } from './fields'
+import { CustomerSearch, FieldError, SearchField, describe } from './fields'
 import Payments from './Payments'
 import Messages from './Messages'
 import useAutosave from './useAutosave'
 import lineMath, { cleanItems } from './lineMath'
 import printReceipt from './printReceipt'
-import Window from './Window'
+import Window, { WindowHead } from './Window'
+import Icon from './Icon'
 import StockLookup from './StockLookup'
 import Items, { cents, sum } from './Items'
 import { MAX_TICKET_SERVICES, firstError, serviceErrors } from './validate'
-import './Shop.css'
-import './NewTicketForm.css'
 
 export default function TicketEditor({ ticket, shopName, api, columns, columnId, onMove, onChanged, onProblem, onDelete, onClose }) {
   const [customer, setCustomer] = useState(null)
@@ -36,8 +35,9 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
   const [customerForm, setCustomerForm] = useState(null)
   const [carForm, setCarForm] = useState(null)
   const [error, setError] = useState('')
+  const [saveState, setSaveState] = useState('')
   const car = customer?.cars.find((c) => c.id === vehicleId)
-  const fail = (e) => setError(e.message)
+  const fail = (e) => { setError(e.message); setSaveState('') }
 
   useEffect(() => {
     Promise.all([
@@ -71,6 +71,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
   async function persist(changes = {}) {
     if (problem) throw new Error(`Not saved yet. ${problem}`)
     const next = { customer, vehicleId, odo, lines, tags, ...changes }
+    setSaveState('Saving…')
     const num = (v) => (v === '' ? null : Number(v))
     await api.saveTicket(ticket.id, {
       customerId: next.customer?.id ?? null,
@@ -84,6 +85,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
         return { name: l.name, price: math.total, items: JSON.stringify(items), extra: JSON.stringify(math.extra) }
       }),
     })
+    setSaveState('All changes saved')
     setStock(await api.inventory()) // saving moved parts in or out of stock
     await onChanged()
   }
@@ -180,56 +182,79 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
     onMove(next)
   }
 
-  if (!lines || !shop) return <div className="new-ticket">{error || 'Loading…'}</div>
+  if (!lines || !shop) return <div className="empty">{error || 'Loading…'}</div>
 
   return (
-    <div className="new-ticket">
-      <div className="bar">
-        <h2 style={{ flex: 1 }}>#{ticket.id}: {lines[0]?.name || 'New ticket'}{lines.length > 1 && ` and ${lines.length - 1} more`}</h2>
+    <div className="ticket-page">
+      <WindowHead onClose={onClose}>
+        <div>
+          <h2>#{ticket.id}: {lines[0]?.name || 'New ticket'}{lines.length > 1 && ` and ${lines.length - 1} more`}</h2>
+          <small role="status">{unsaved ? 'Not all changes are saved' : saveState}</small>
+        </div>
+        <label>Workflow status
+          <select value={column} onChange={(e) => changeColumn(e.target.value)}>
+            {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={() => (customer ? setChat(true) : setError('Add a customer before sending a message.'))}>Message</button>
         <button type="button" onClick={print}>Print</button>
-        <button type="button" onClick={() => (customer ? setChat(true) : setError('Add a customer before sending a message.'))}>Send</button>
-        <button type="button" onClick={onClose}>Close</button>
-      </div>
+      </WindowHead>
+      {error && <p role="alert">{error}</p>}
       <div className="order">
-      <div>
+      <div className="stack">
       <div className="pair">
-        <div>
-      {customer ? (
-        <div className="row">
-          <Field label="Customer" readOnly value={`${customer.name}, ${customer.phone}`} set={() => {}} />
-          <button type="button" onClick={() => setCustomerForm({ customer })}>Edit</button>
-          <button type="button" onClick={() => {
-            setCustomer(null)
-            setVehicleId(null)
-            persist({ customer: null, vehicleId: null }).catch(fail)
-          }}>Clear</button>
-        </div>
-      ) : (
-        <CustomerSearch api={api} onPick={(c) => attach(c)} onNew={(prefill) => setCustomerForm({ prefill })} />
-      )}
-
-        </div>
-        <div>
-      {car ? (
-        <div className="row">
-          <Field label="Vehicle" readOnly value={describe(car)} set={() => {}} />
-          <button type="button" onClick={() => setCarForm({ car })}>Edit</button>
-          <button type="button" onClick={() => {
-            setVehicleId(null)
-            persist({ vehicleId: null }).catch(fail)
-          }}>Clear</button>
-        </div>
-      ) : (
-        <SearchField key={customer?.id ?? 'none'} label="Vehicle" placeholder="Plate, VIN, year, make or model"
-          newLabel="+ New vehicle" search={findVehicles} onNew={() => setCarForm({})}
-          preset={(customer?.cars ?? []).map((c) => ({
-            key: c.id, label: describe(c), pick: () => attach(customer, c.id),
-          }))} />
-      )}
-        </div>
+        <section className="box">
+          {customer ? (
+            <>
+              <div className="bar">
+                <h3 className="grow">Customer</h3>
+                <button className="btn-small" type="button" onClick={() => setCustomerForm({ customer })}>Edit</button>
+                <button className="btn-small" type="button" onClick={() => {
+                  setCustomer(null)
+                  setVehicleId(null)
+                  persist({ customer: null, vehicleId: null }).catch(fail)
+                }}>Clear</button>
+              </div>
+              <div className="summary">
+                <strong>{customer.name}</strong>
+                {customer.phone && <a href={`tel:${customer.phone}`}>{customer.phone}</a>}
+                <span>{customer.email}</span>
+              </div>
+            </>
+          ) : (
+            <CustomerSearch api={api} onPick={(c) => attach(c)} onNew={(prefill) => setCustomerForm({ prefill })} />
+          )}
+        </section>
+        <section className="box">
+          {car ? (
+            <>
+              <div className="bar">
+                <h3 className="grow">Vehicle</h3>
+                <button className="btn-small" type="button" onClick={() => setCarForm({ car })}>Edit</button>
+                <button className="btn-small" type="button" onClick={() => {
+                  setVehicleId(null)
+                  persist({ vehicleId: null }).catch(fail)
+                }}>Clear</button>
+              </div>
+              <div className="summary">
+                <strong>{describe(car)}</strong>
+                {car.vin && <span>VIN {car.vin}</span>}
+                <span>Odometer in {odo.odoIn === '' ? '-' : odo.odoIn}, out {odo.odoOut === '' ? '-' : odo.odoOut}</span>
+              </div>
+            </>
+          ) : (
+            <SearchField key={customer?.id ?? 'none'} label="Vehicle" placeholder="Plate, VIN, year, make or model"
+              newLabel="+ New vehicle" search={findVehicles} onNew={() => setCarForm({})}
+              preset={(customer?.cars ?? []).map((c) => ({
+                key: c.id, label: describe(c), pick: () => attach(customer, c.id),
+              }))} />
+          )}
+        </section>
       </div>
 
+      <section className="box">
       <h3>Services ({lines.length})</h3>
+      <StockLookup stock={stock} onAdd={addPart} />
       <div className="bar add-service">
         <select aria-label="Add a canned service" value="" onChange={(e) => addService(catalog[e.target.value])}>
           <option value="" disabled>+ Add a canned service</option>
@@ -244,8 +269,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
           setOpenLines([...openLines, lines.length])
         }}>+ New service</button>
       </div>
-      <StockLookup stock={stock} onAdd={addPart} />
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {lines.length === 0 && <p className="empty">Nothing on this ticket yet. Look up a part, or add a service.</p>}
       {lines.map((line, i) => {
         const open = openLines.includes(i)
         const items = itemsOf(line)
@@ -259,7 +283,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
               <input aria-label="Price" type="number" min="0" step="0.01" aria-invalid={errors.price ? true : undefined} readOnly={items.length > 0}
                 value={line.price} onChange={(e) => setLine(i, 'price', e.target.value)} />
               <button className="btn-icon" type="button" aria-label={open ? 'Collapse' : 'Expand'} aria-expanded={open}
-                onClick={() => setOpenLines(open ? openLines.filter((n) => n !== i) : [...openLines, i])}>{open ? '−' : '+'}</button>
+                onClick={() => setOpenLines(open ? openLines.filter((n) => n !== i) : [...openLines, i])}><Icon name={open ? 'close' : 'open'} /></button>
               <button className="btn-icon" type="button" aria-label="Remove service" onClick={() => {
                 setLines(lines.filter((_, n) => n !== i))
                 setOpenLines([])
@@ -270,7 +294,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
             {open && (
               <>
                 <Items blockEmpty items={items} stock={stock} onChange={(next) => setItems(i, next)} />
-                <div className="bar">
+                <div className="bar adjust">
                   <select aria-label="Discount or surcharge" value={math.extra.kind} onChange={(e) => change({ kind: e.target.value })}>
                     <option value="discount">Discount</option>
                     <option value="surcharge">Surcharge</option>
@@ -287,19 +311,16 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
           </div>
         )
       })}
+      </section>
       </div>
-      <aside>
-        <label>Workflow status
-          <select value={column} onChange={(e) => changeColumn(e.target.value)}>
-            {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
-        <div>Subtotal: ${cents(total - tax).toFixed(2)}</div>
-        <div>Tax: ${tax.toFixed(2)}</div>
-        <div className="grand">Grand total: ${total.toFixed(2)}</div>
+      <aside className="stack">
+        <section className="box">
+          <div className="money-row">Subtotal: <b>${cents(total - tax).toFixed(2)}</b></div>
+          <div className="money-row">Tax: <b>${tax.toFixed(2)}</b></div>
+          <div className="money-row grand">Grand total: <b>${total.toFixed(2)}</b></div>
+        </section>
         <Payments api={api} ticketId={ticket.id} total={total} beforePay={persist}
           onChange={(paidSum) => { setPaid(paidSum); onChanged() }} />
-        {error && <p className="form-error" role="alert">{error}</p>}
         <button className="btn-danger" type="button" onClick={() => window.confirm('Delete this ticket?') && (autosave.cancel(), onDelete().catch(fail))}>Delete ticket</button>
       </aside>
       </div>
@@ -317,7 +338,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
             setCustomer(c)
             setVehicleId(id)
             setOdo(nextOdo)
-                    await persist({ customer: c, vehicleId: id, odo: nextOdo })
+            await persist({ customer: c, vehicleId: id, odo: nextOdo })
           }}
           onClose={() => setCarForm(null)} />
       )}

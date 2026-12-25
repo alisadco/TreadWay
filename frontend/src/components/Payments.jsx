@@ -44,17 +44,16 @@ export default function Payments({ api, ticketId, total, beforePay, onChange }) 
     : paid > 0 ? `Deposit paid: $${paid.toFixed(2)}, $${balance.toFixed(2)} due` : 'Unpaid'
 
   return (
-    <fieldset className="payments">
-      <legend>Payment</legend>
-      <strong>{status}</strong>
+    <section className="box payments">
+      <div className="bar"><h3>Payment</h3><span className={total > 0 && balance === 0 ? 'badge good' : 'badge'}>{status}</span></div>
       {payments.map((p) => (
-        <div key={p.id} className="row">
+        <div key={p.id} className="list-row">
           <span>{p.date}, {p.method === 'CARD' ? 'Card' : 'Cash'}, ${Number(p.amount).toFixed(2)}</span>
-          <button className="btn-danger" type="button" disabled={busy} onClick={() => window.confirm('Remove this payment record?')
+          <button className="btn-small btn-danger" type="button" disabled={busy} onClick={() => window.confirm('Remove this payment record?')
             && change(() => api.removePayment(ticketId, p.id))}>Remove</button>
         </div>
       ))}
-      {balance > 0 && (
+      {balance > 0 && (<>
         <div className="row">
           <label>Method
             <select value={method} onChange={(e) => setMethod(e.target.value)}>
@@ -65,10 +64,10 @@ export default function Payments({ api, ticketId, total, beforePay, onChange }) 
           <label>Amount ($)
             <input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </label>
-          <button className="btn-money" type="button" disabled={busy} onClick={record}>Record payment</button>
         </div>
-      )}
-      {error && <p className="form-error" role="alert">{error}</p>}
-    </fieldset>
+          <button className="btn-money" type="button" disabled={busy} onClick={record}>Record payment</button>
+      </>)}
+      {error && <p role="alert">{error}</p>}
+    </section>
   )
 }

@@ -103,7 +103,7 @@ describe('forms', () => {
     const onSaved = vi.fn()
     render(<CustomerWindow api={api} prefill={{ ...customer, firstName: ' Sam ' }} onSaved={onSaved} onClose={() => {}} />)
     const email = screen.getByLabelText('Email')
-    const close = screen.getByText('Close')
+    const close = screen.getByLabelText('Close')
     fireEvent.change(email, { target: { value: 'sam@home' } })
     fireEvent.click(close)
     expect((await screen.findAllByText('Email must look like name@example.com.')).length).toBeGreaterThan(0)

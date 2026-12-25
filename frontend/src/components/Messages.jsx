@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import './Messages.css'
+import { WindowHead } from './Window'
 
 const PREMADE = [
   ['Car is ready', 'your {car} is ready for pick up.'],
@@ -52,13 +52,13 @@ export default function Messages({ api, customer, car, total, shopName, onEmail,
 
   return (
     <div className="chat">
-      <div className="chat-head">
+      <WindowHead onClose={onClose}>
         <h2>{customer.name} <small>{customer.phone}</small></h2>
         <button type="button" onClick={onEmail}>Email instead</button>
-        <button type="button" onClick={onClose}>Close</button>
-      </div>
+      </WindowHead>
+      <div className="window-body">
       {data && (
-        <label>
+        <label className="check">
           <input type="checkbox" checked={data.consent}
             onChange={(e) => api.setConsent(customer.id, e.target.checked).then(load).catch((err) => setError(err.message))} />
           {' '}Customer agreed to receive text messages
@@ -84,6 +84,7 @@ export default function Messages({ api, customer, car, total, shopName, onEmail,
           onChange={(e) => setText(e.target.value)} />
         <button className="btn-primary" type="submit" disabled={busy || !data?.configured || !data.consent || !text.trim()}>Send message</button>
       </form>
+      </div>
     </div>
   )
 }

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import TagPill from './TagPill'
-import { COLORS } from './TagEditor'
 import { FieldError } from './fields'
 import { tagProblem } from './validate'
 
+const COLORS = ['#c81e1e', '#ea580c', '#f5c400', '#15803d', '#1d4ed8', '#7e22ce', '#db2777', '#4b5563']
 const stop = (e) => e.stopPropagation() // keeps clicks and keys here from opening the ticket
 
 export default function CardTags({ tags, onSave }) {
@@ -44,7 +44,7 @@ export default function CardTags({ tags, onSave }) {
             <button type="button" key={c} className="tag-dot" aria-label={`Color ${c}`} aria-pressed={color === c}
               style={{ background: c }} onClick={() => setColor(c)} />
           ))}
-          <button type="submit">Add</button>
+          <button className="btn-small" type="submit">Add</button>
           <FieldError>{error}</FieldError>
         </form>
       )}

@@ -9,7 +9,7 @@ startFakeServer()
 
 const other = { ...ticket, id: 2, customerName: 'Bob', service: 'Patch, Patch', price: 50, paid: 50, car: '', phone: null, plate: null }
 const drag = (id) => ({ dataTransfer: { getData: () => String(id), setData: vi.fn() } })
-const column = (name) => screen.getByText(new RegExp(`^${name} \\(`)).closest('section')
+const column = (name) => screen.getByRole('region', { name })
 const cards = (name) => within(column(name)).queryAllByText(/^#\d/).map((c) => c.textContent)
 const cardOf = (id) => screen.getByText(new RegExp(`^#${id}`)).closest('[draggable]')
 
@@ -22,9 +22,9 @@ function showBoard(props) {
 describe('moving tickets', () => {
   it('starts new tickets in Estimate and moves them by dragging', () => {
     const onChange = showBoard()
-    expect(cards('Estimate')).toEqual(['#1 | MI ABC123', '#2'])
+    expect(cards('Estimate')).toEqual(['#1', '#2'])
     fireEvent.drop(column('Working'), drag(1))
-    expect(cards('Working')).toEqual(['#1 | MI ABC123'])
+    expect(cards('Working')).toEqual(['#1'])
     expect(onChange).toHaveBeenCalledWith({
       columns: [{ id: 'work', name: 'Working' }],
       placements: [{ ticketId: 2, columnId: 'estimate' }, { ticketId: 1, columnId: 'work' }],
@@ -36,11 +36,11 @@ describe('moving tickets', () => {
     const top = cardOf(1)
     top.getBoundingClientRect = () => ({ top: 0, height: 100 })
     fireEvent(top, Object.assign(new MouseEvent('drop', { bubbles: true, clientY: 10 }), drag(2)))
-    expect(cards('Estimate')).toEqual(['#2', '#1 | MI ABC123'])
+    expect(cards('Estimate')).toEqual(['#2', '#1'])
     const first = cardOf(2)
     first.getBoundingClientRect = () => ({ top: 0, height: 100 })
     fireEvent(first, Object.assign(new MouseEvent('drop', { bubbles: true, clientY: 90 }), drag(1)))
-    expect(cards('Estimate')).toEqual(['#2', '#1 | MI ABC123'])
+    expect(cards('Estimate')).toEqual(['#2', '#1'])
   })
 
   it('ignores things that aren’t tickets', () => {
@@ -101,6 +101,25 @@ describe('the board', () => {
     expect(move.dataTransfer.setData).toHaveBeenCalledWith('text/plain', 1)
   })
 
+  it('shows how many tickets a column has and what they add up to', () => {
+    showBoard()
+    expect(within(column('Estimate')).getByText('2')).toBeTruthy()
+    expect(within(column('Estimate')).getByText('$70.00')).toBeTruthy()
+    expect(within(column('Working')).getByText('$0.00')).toBeTruthy()
+  })
+
+  it('marks the column a card is dragged across', () => {
+    showBoard()
+    const marked = () => column('Working').classList.contains('over')
+    fireEvent.dragOver(column('Working'))
+    expect(marked()).toBe(true)
+    fireEvent.dragLeave(column('Working'), { relatedTarget: document.body })
+    expect(marked()).toBe(false)
+    fireEvent.dragOver(column('Working'))
+    fireEvent.dragEnd(cardOf(1))
+    expect(marked()).toBe(false)
+  })
+
   it('summarizes a ticket on its card', () => {
     showBoard({ tickets: [{ ...ticket, paid: 5 }, other, { ...ticket, id: 3, customerName: null, service: null, price: null }] })
     expect(screen.getByText('Deposit $5.00')).toBeTruthy()
@@ -122,7 +141,7 @@ describe('the shop’s board', () => {
     server.replies['GET /tickets'] = [ticket, other]
     await open()
     type('Search tickets', '313555')
-    expect(cards('Estimate')).toEqual(['#1 | MI ABC123'])
+    expect(cards('Estimate')).toEqual(['#1'])
     type('Search tickets', 'BOB')
     expect(cards('Estimate')).toEqual(['#2'])
   })

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import Icon from './Icon'
 import { ticketApi } from '../api'
 import Items, { sum } from './Items'
 import { cleanItems } from './lineMath'
 import { MAX_CATALOG, firstError, serviceErrors } from './validate'
-import './Shop.css'
 
 export default function Services({ shopId }) {
   const [rows, setRows] = useState(null)
@@ -40,28 +40,33 @@ export default function Services({ shopId }) {
   if (!rows) return <p>{message || 'Loading…'}</p>
 
   return (
-    <div className="services">
+    <div className="stack">
       <div className="bar">
-        <input type="search" aria-label="Search service" placeholder="Search service" maxLength={100} value={query}
-          onChange={(e) => setQuery(e.target.value)} />
+        <div className="search grow">
+          <Icon name="search" size={18} />
+          <input type="search" aria-label="Search service" placeholder="Search services" maxLength={100} value={query}
+            onChange={(e) => setQuery(e.target.value)} />
+        </div>
         <button className="btn-primary" type="button" disabled={rows.length >= MAX_CATALOG} onClick={() => {
           setQuery('')
           change([{ key: Date.now(), name: '', items: [], open: true }, ...rows])
         }}>New service</button>
       </div>
-      <div className="service-card list">
+      {message && <p role="status">{message}</p>}
+      <div className="stack">
         {rows.filter((r) => r.name.toLowerCase().includes(query.toLowerCase())).map((r) => (
           <div key={r.key} className="service-card">
             <div className="bar">
               <input aria-label="Service name" placeholder="Service name" maxLength={200} value={r.name}
                 onChange={(e) => edit(r.key, { name: e.target.value })} />
-              <span>${sum(r.items).toFixed(2)}</span>
+              <span className="amount">${sum(r.items).toFixed(2)}</span>
               <button className="btn-icon" type="button" aria-label={r.open ? 'Collapse' : 'Expand'} aria-expanded={r.open}
-                onClick={() => toggle(r.key)}>{r.open ? '−' : '+'}</button>
+                onClick={() => toggle(r.key)}><Icon name={r.open ? 'close' : 'open'} /></button>
             </div>
             {r.open && (
               <>
                 <Items items={r.items} stock={stock} onChange={(items) => edit(r.key, { items })} />
+                <div className="bar">
                 <button type="button" disabled={rows.length >= MAX_CATALOG} onClick={() => {
                   // the copy goes right below, opened, ready to rename
                   const copy = { key: Date.now(), open: true, name: `${r.name.slice(0, 193)} (copy)`,
@@ -69,12 +74,13 @@ export default function Services({ shopId }) {
                   change(rows.flatMap((x) => (x.key === r.key ? [{ ...x, open: false }, copy] : [x])))
                 }}>Duplicate service</button>
                 <button className="btn-danger" type="button" onClick={() => change(rows.filter((x) => x.key !== r.key))}>Delete service</button>
+                </div>
               </>
             )}
           </div>
         ))}
+        {rows.length === 0 && <p className="empty">No services yet. Add the jobs you do often, with their parts and labor.</p>}
       </div>
-      {message && <p role="status">{message}</p>}
     </div>
   )
 }

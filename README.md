@@ -38,6 +38,9 @@ A shop management app for tire shops: track each job from estimate to invoice.
 - Card and cash payment records, including deposits
 - Only fully paid tickets can move to Invoice
 
+**Reports**
+- Revenue, cost of parts and profit per day, week or month
+
 ## Planned
 
 **Payments**
@@ -82,7 +85,7 @@ A shop management app for tire shops: track each job from estimate to invoice.
 - [ ] Seasonal tire storage
 - [ ] Wheel torque check log
 - [ ] Rotation and service reminders
-- [ ] End-of-day cash drawer and sales reports
+- [ ] End-of-day cash drawer report
 - [ ] Accounting export (QuickBooks or CSV)
 - [ ] Activity log of who changed what
 - [ ] Automated tests, backups and secure hosting

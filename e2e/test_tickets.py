@@ -19,7 +19,7 @@ def test_new_ticket_with_a_new_customer_and_car(app):
     app.fill("License plate", "XYZ789")
     app.fill("Odometer in", 41000)
     app.close()
-    app.until(lambda: "Red 2020 Ford Escape" in app.value("Vehicle"), "the car was not added")
+    app.see("Services (0)", "Red 2020 Ford Escape")
     app.close()
     app.see("Bo Diaz", "Red 2020 Ford Escape", "XYZ789")
     app.reload()
@@ -33,7 +33,7 @@ def test_picking_a_customer_fills_in_their_only_car(app):
     app.open_ticket(ticket)
     app.fill("Customer", "0199")
     app.find('//div[contains(@class, "menu")]//button[contains(., "Ann Lee")]').click()
-    app.until(lambda: "Blue 2019 Honda Civic" in app.value("Vehicle"), "the car was not filled in")
+    app.see("Blue 2019 Honda Civic")
     app.until(lambda: saved(app, ticket)["customerName"] == "Ann Lee", "the customer was not saved")
     app.close()
 
@@ -44,7 +44,7 @@ def test_picking_a_customer_fills_in_their_only_car(app):
     app.see(f"#{ticket},")
     app.fill("Last", "Smith")
     app.close()
-    app.until(lambda: "Ann Smith" in app.value("Customer"), "the new name is not shown")
+    app.see("Services (0)", "Ann Smith")
 
 
 def test_parts_labor_tax_and_discount_add_up(app):
@@ -160,12 +160,13 @@ def test_messages_need_consent_and_twilio(app):
     ticket = app.new_ticket(("Flat repair", 25))
     app.reload()
     app.open_ticket(ticket)
-    app.click("Send")
+    app.click("Message")
     app.see("Add a customer before sending a message.")
     app.fill("Customer", "Ann")
     app.find('//div[contains(@class, "menu")]//button[contains(., "Ann Lee")]').click()
-    app.until(lambda: "Ann Lee" in app.value("Customer"), "the customer was not picked")
-    app.click("Send")
+    app.not_see("+ New customer")
+    app.see("Ann Lee")
+    app.click("Message")
     app.see("No messages yet.", "Twilio is not set up")
     app.choose("Pre-made messages", "Car is ready")
     app.until(lambda: app.value("Message").startswith("Hi Ann, your car is ready for pick up. - Test Tires"), "wrong message")
