@@ -82,6 +82,10 @@ pipeline {
         }
     }
     post {
-        always { junit 'results/**/TEST-*.xml' }   // the build's Test Result page
+        always {
+            // the build's Test Result page, with plain names
+            sh 'find results -name "TEST-*.xml" -exec perl -i deploy/readable-results.pl {} + || true'
+            junit 'results/**/TEST-*.xml'
+        }
     }
 }

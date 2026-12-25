@@ -63,7 +63,7 @@ export function startFakeServer() {
     vi.stubGlobal('alert', vi.fn())
     // parts of the browser that jsdom leaves out
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
-    Element.prototype.scrollIntoView = () => {}
+    Element.prototype.scrollIntoView = () => Promise.resolve() // as newer browsers do
   })
   afterEach(() => {
     cleanup()

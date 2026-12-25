@@ -24,7 +24,8 @@ export default function Messages({ api, customer, car, total, shopName, onEmail,
     return () => clearInterval(timer)
   }, [customer.id])
 
-  useEffect(() => end.current?.scrollIntoView({ block: 'nearest' }), [data?.messages.length])
+  // the braces matter: newer browsers return a promise here, which React would take for a cleanup function
+  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [data?.messages.length])
 
   function premade(i) {
     const first = customer.firstName || customer.name.split(' ')[0]
