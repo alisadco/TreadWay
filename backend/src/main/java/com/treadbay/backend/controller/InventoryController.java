@@ -1,6 +1,6 @@
 package com.treadbay.backend.controller;
 
-import com.treadbay.backend.repository.UserRepository;
+import com.treadbay.backend.service.ShopAccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -24,16 +24,16 @@ public class InventoryController {
         @NotNull @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal maxQty) {}
 
     private final JdbcTemplate db;
-    private final UserRepository users;
+    private final ShopAccess access;
 
-    public InventoryController(JdbcTemplate db, UserRepository users) {
+    public InventoryController(JdbcTemplate db, ShopAccess access) {
         this.db = db;
-        this.users = users;
+        this.access = access;
     }
 
     @GetMapping
     public List<Item> list(@PathVariable Long shopId, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         return db.query("SELECT * FROM inventory WHERE shop_id = ? ORDER BY lower(name)",
             (rs, row) -> new Item(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("price"),
                 rs.getBigDecimal("cost"), rs.getBigDecimal("quantity"),
@@ -43,7 +43,7 @@ public class InventoryController {
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void save(@PathVariable Long shopId, @Valid @RequestBody Item i, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         if (i.id() == null) {
             db.update("INSERT INTO inventory (shop_id, name, price, cost, quantity, min_qty, max_qty) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 shopId, i.name().trim(), i.price(), i.cost(), i.quantity(), i.minQty(), i.maxQty());
@@ -56,14 +56,7 @@ public class InventoryController {
     @PostMapping("/{id}/delete")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long shopId, @PathVariable Long id, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         db.update("DELETE FROM inventory WHERE id = ? AND shop_id = ?", id, shopId);
-    }
-
-    private void requireMember(Long shopId, Principal principal) {
-        boolean member = users.findByEmail(principal.getName())
-            .map(u -> u.getShops().stream().anyMatch(s -> s.getId().equals(shopId)))
-            .orElse(false);
-        if (!member) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 }

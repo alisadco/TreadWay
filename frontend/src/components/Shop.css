@@ -10,12 +10,6 @@
 .order aside { display: flex; flex-direction: column; gap: .5rem; border-left: 1px solid #8886; padding-left: 1rem; }
 .grand { font-size: 1.3rem; font-weight: bold; }
 @media (max-width: 50rem) { .order { grid-template-columns: 1fr; } .order aside { border: 0; padding: 0; } }
-@media print {
-  body * { visibility: hidden; }
-  .ticket-window, .ticket-window * { visibility: visible; }
-  .ticket-window { position: absolute; inset: 0; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible; }
-  .ticket-window button, .ticket-window select { display: none; }
-}
 .stock-list { overflow-x: auto; min-height: 16rem; }
 .stock-row { display: grid; grid-template-columns: minmax(10rem, 1fr) repeat(5, 5rem) 5rem 5.5rem; gap: .5rem; align-items: center; margin-bottom: .4rem; min-width: 48rem; }
 .stock-row input { min-width: 0; box-sizing: border-box; width: 100%; }

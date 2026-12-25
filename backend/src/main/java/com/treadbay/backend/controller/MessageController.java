@@ -1,6 +1,6 @@
 package com.treadbay.backend.controller;
 
-import com.treadbay.backend.repository.UserRepository;
+import com.treadbay.backend.service.ShopAccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.security.Principal;
@@ -32,12 +32,12 @@ public class MessageController {
     @Value("${TWILIO_FROM_NUMBER:}") private String from;
 
     private final JdbcTemplate db;
-    private final UserRepository users;
+    private final ShopAccess access;
     private final RestClient http = RestClient.create("https://api.twilio.com/2010-04-01/Accounts");
 
-    public MessageController(JdbcTemplate db, UserRepository users) {
+    public MessageController(JdbcTemplate db, ShopAccess access) {
         this.db = db;
-        this.users = users;
+        this.access = access;
     }
 
     @GetMapping("/messages")
@@ -123,10 +123,7 @@ public class MessageController {
     }
 
     private Map<String, Object> customer(Long shopId, Long customerId, Principal principal) {
-        boolean member = users.findByEmail(principal.getName())
-            .map(u -> u.getShops().stream().anyMatch(s -> s.getId().equals(shopId)))
-            .orElse(false);
-        if (!member) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        access.requireMember(shopId, principal);
         return db.queryForList("SELECT phone, sms_consent FROM customers WHERE id = ? AND shop_id = ?",
             customerId, shopId).stream().findFirst()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

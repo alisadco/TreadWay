@@ -1,3 +1,0 @@
-ALTER TABLE inventory
-    ADD COLUMN min_qty NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (min_qty >= 0),
-    ADD COLUMN max_qty NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (max_qty >= 0);

@@ -1,6 +1,6 @@
 package com.treadbay.backend.controller;
 
-import com.treadbay.backend.repository.UserRepository;
+import com.treadbay.backend.service.ShopAccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,17 +22,17 @@ public class BoardController {
     public record Board(@NotNull List<@Valid Column> columns, @NotNull List<@Valid Placement> placements) {}
 
     private final JdbcTemplate db;
-    private final UserRepository users;
+    private final ShopAccess access;
 
-    public BoardController(JdbcTemplate db, UserRepository users) {
+    public BoardController(JdbcTemplate db, ShopAccess access) {
         this.db = db;
-        this.users = users;
+        this.access = access;
     }
 
     @GetMapping
     @Transactional(readOnly = true)
     public Board load(@PathVariable Long shopId, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         List<Column> columns = db.query(
             "SELECT id, name FROM board_columns WHERE shop_id = ? ORDER BY position",
             (rs, row) -> new Column(rs.getString("id"), rs.getString("name")), shopId);
@@ -46,7 +46,7 @@ public class BoardController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     public void save(@PathVariable Long shopId, @Valid @RequestBody Board board, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         // a column that still holds tickets can never be deleted
         List<String> kept = board.columns().stream().map(Column::id).toList();
         List<String> occupied = db.queryForList(
@@ -78,12 +78,5 @@ public class BoardController {
             db.update("INSERT INTO board_placements (shop_id, ticket_id, column_id, position) "
                 + "VALUES (?, ?, ?, ?)", shopId, p.ticketId(), p.columnId(), order++);
         }
-    }
-
-    private void requireMember(Long shopId, Principal principal) {
-        boolean member = users.findByEmail(principal.getName())
-            .map(u -> u.getShops().stream().anyMatch(s -> s.getId().equals(shopId)))
-            .orElse(false);
-        if (!member) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 }

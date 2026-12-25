@@ -1,6 +1,6 @@
 package com.treadbay.backend.controller;
 
-import com.treadbay.backend.repository.UserRepository;
+import com.treadbay.backend.service.ShopAccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.security.Principal;
@@ -20,16 +20,16 @@ public class ShopProfileController {
         Boolean taxLabor) {}
 
     private final JdbcTemplate db;
-    private final UserRepository users;
+    private final ShopAccess access;
 
-    public ShopProfileController(JdbcTemplate db, UserRepository users) {
+    public ShopProfileController(JdbcTemplate db, ShopAccess access) {
         this.db = db;
-        this.users = users;
+        this.access = access;
     }
 
     @GetMapping
     public Map<String, Object> get(@PathVariable Long shopId, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         return db.queryForMap("SELECT name, coalesce(phone, '') AS phone, coalesce(address, '') AS address, "
             + "coalesce(logo, '') AS logo, "
             + "tax_rate AS \"taxRate\", tax_labor AS \"taxLabor\" FROM shops WHERE id = ?", shopId);
@@ -38,16 +38,9 @@ public class ShopProfileController {
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void save(@PathVariable Long shopId, @Valid @RequestBody Profile p, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         db.update("UPDATE shops SET phone = ?, address = ?, logo = ?, "
             + "tax_rate = coalesce(?, tax_rate), tax_labor = coalesce(?, tax_labor) WHERE id = ?",
             p.phone(), p.address(), p.logo(), p.taxRate(), p.taxLabor(), shopId);
-    }
-
-    private void requireMember(Long shopId, Principal principal) {
-        boolean member = users.findByEmail(principal.getName())
-            .map(u -> u.getShops().stream().anyMatch(s -> s.getId().equals(shopId)))
-            .orElse(false);
-        if (!member) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 }

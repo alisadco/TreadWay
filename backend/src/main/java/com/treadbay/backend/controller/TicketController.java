@@ -1,6 +1,6 @@
 package com.treadbay.backend.controller;
 
-import com.treadbay.backend.repository.UserRepository;
+import com.treadbay.backend.service.ShopAccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -53,17 +53,17 @@ public class TicketController {
         @NotNull @Size(max = 10) List<@Valid Tag> tags) {}
 
     private final JdbcTemplate db;
-    private final UserRepository users;
+    private final ShopAccess access;
 
-    public TicketController(JdbcTemplate db, UserRepository users) {
+    public TicketController(JdbcTemplate db, ShopAccess access) {
         this.db = db;
-        this.users = users;
+        this.access = access;
     }
 
     // matches a name, email or phone number
     @GetMapping("/customers")
     public List<Customer> search(@PathVariable Long shopId, @RequestParam String q, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         String text = q.trim();
         if (text.length() < 2) return List.of();
         String digits = text.matches("[0-9()+ .-]+") ? text.replaceAll("\\D", "") : "";
@@ -78,14 +78,14 @@ public class TicketController {
 
     @GetMapping("/customers/{customerId}")
     public Customer customer(@PathVariable Long shopId, @PathVariable Long customerId, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         return customers("shop_id = ? AND id = ?", shopId, customerId).stream().findFirst()
             .orElseThrow(this::badRequest);
     }
 
     @PostMapping("/customers")
     public Customer addCustomer(@PathVariable Long shopId, @Valid @RequestBody NewCustomer c, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         Long id = db.queryForObject("INSERT INTO customers (shop_id, name, phone) VALUES (?, ?, ?) RETURNING id",
             Long.class, shopId, c.name(), c.phone());
         writeCustomer(shopId, id, c);
@@ -128,7 +128,7 @@ public class TicketController {
     // matches a plate, VIN, or words such as "2019 Honda"
     @GetMapping("/cars")
     public List<CarMatch> findCars(@PathVariable Long shopId, @RequestParam String q, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         String code = cleanPlate(q);
         if (q.trim().length() < 2) return List.of();
         String codeLike = code.isEmpty() ? "" : "%" + code + "%";
@@ -142,7 +142,7 @@ public class TicketController {
     @GetMapping("/tickets")
     public List<Ticket> list(@PathVariable Long shopId, @RequestParam(required = false) Long customerId,
             @RequestParam(required = false) Long vehicleId, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         Map<Long, List<Tag>> tags = new HashMap<>();
         db.query("SELECT g.* FROM ticket_tags g JOIN tickets t ON t.id = g.ticket_id "
                 + "WHERE t.shop_id = ? ORDER BY g.ticket_id, g.position",
@@ -165,7 +165,7 @@ public class TicketController {
 
     @PostMapping("/tickets")
     public Map<String, Long> create(@PathVariable Long shopId, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         return Map.of("id", db.queryForObject(
             "INSERT INTO tickets (shop_id) VALUES (?) RETURNING id", Long.class, shopId));
     }
@@ -173,7 +173,7 @@ public class TicketController {
     @PostMapping("/tickets/{ticketId}")
     public void update(@PathVariable Long shopId, @PathVariable Long ticketId,
             @Valid @RequestBody TicketUpdate t, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         if (t.customerId() != null) customer(shopId, t.customerId(), principal);
         if (t.vehicleId() != null && count(
                 "SELECT count(*) FROM customer_vehicles WHERE customer_id = ? AND vehicle_id = ?",
@@ -213,7 +213,7 @@ public class TicketController {
     @PostMapping("/tickets/{ticketId}/tags")
     public void saveTags(@PathVariable Long shopId, @PathVariable Long ticketId,
             @Valid @RequestBody TagList body, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         if (count("SELECT count(*) FROM tickets WHERE id = ? AND shop_id = ?", ticketId, shopId) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
@@ -227,7 +227,7 @@ public class TicketController {
 
     @GetMapping("/tickets/{ticketId}/services")
     public List<Line> services(@PathVariable Long shopId, @PathVariable Long ticketId, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         return db.query("SELECT s.name, s.price, s.items, s.extra FROM ticket_services s JOIN tickets t ON t.id = s.ticket_id "
             + "WHERE t.id = ? AND t.shop_id = ? ORDER BY s.position",
             (rs, row) -> new Line(rs.getString("name"), rs.getBigDecimal("price"), rs.getString("items"), rs.getString("extra")), ticketId, shopId);
@@ -235,7 +235,7 @@ public class TicketController {
 
     @PostMapping("/tickets/{ticketId}/delete")
     public void delete(@PathVariable Long shopId, @PathVariable Long ticketId, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         // money records must be removed on purpose before a ticket can be deleted
         if (count("SELECT count(*) FROM ticket_payments WHERE ticket_id = ?", ticketId) > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
@@ -247,7 +247,7 @@ public class TicketController {
     @PostMapping("/customers/{customerId}")
     public void editCustomer(@PathVariable Long shopId, @PathVariable Long customerId,
             @Valid @RequestBody NewCustomer c, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         writeCustomer(shopId, customerId, c);
     }
 
@@ -262,7 +262,7 @@ public class TicketController {
     @PostMapping("/cars/{carId}")
     public void editCar(@PathVariable Long shopId, @PathVariable Long carId,
             @Valid @RequestBody Car car, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         String plate = cleanPlate(car.plate());
         db.update("UPDATE vehicles SET model_year = ?, make = ?, model = ?, trim_level = ?, color = ?, "
             + "plate = ?, plate_state = ?, vin = ? WHERE id = ? AND shop_id = ?",
@@ -272,7 +272,7 @@ public class TicketController {
 
     @GetMapping("/tickets/{ticketId}/payments")
     public List<Payment> payments(@PathVariable Long shopId, @PathVariable Long ticketId, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         return db.query("SELECT p.* FROM ticket_payments p JOIN tickets t ON t.id = p.ticket_id "
             + "WHERE t.id = ? AND t.shop_id = ? ORDER BY p.id",
             (rs, row) -> new Payment(rs.getLong("id"), rs.getString("method"), rs.getBigDecimal("amount"),
@@ -282,7 +282,7 @@ public class TicketController {
     @PostMapping("/tickets/{ticketId}/payments")
     public void pay(@PathVariable Long shopId, @PathVariable Long ticketId,
             @Valid @RequestBody NewPayment payment, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         // locking the ticket stops two people from paying the same balance
         BigDecimal total = db.queryForList("SELECT total FROM tickets WHERE id = ? AND shop_id = ? FOR UPDATE",
             BigDecimal.class, ticketId, shopId).stream().findFirst().orElseThrow(this::badRequest);
@@ -296,7 +296,7 @@ public class TicketController {
     @PostMapping("/tickets/{ticketId}/payments/{paymentId}/delete")
     public void removePayment(@PathVariable Long shopId, @PathVariable Long ticketId,
             @PathVariable Long paymentId, Principal principal) {
-        requireMember(shopId, principal);
+        access.requireMember(shopId, principal);
         if (count("SELECT count(*) FROM board_placements WHERE ticket_id = ? AND shop_id = ? "
                 + "AND column_id = 'invoice'", ticketId, shopId) > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
@@ -336,12 +336,5 @@ public class TicketController {
 
     private ResponseStatusException badRequest() {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST);
-    }
-
-    private void requireMember(Long shopId, Principal principal) {
-        boolean member = users.findByEmail(principal.getName())
-            .map(u -> u.getShops().stream().anyMatch(s -> s.getId().equals(shopId)))
-            .orElse(false);
-        if (!member) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 }
