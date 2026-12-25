@@ -2,20 +2,35 @@ import { useEffect, useState } from 'react'
 import CustomerWindow from './CustomerWindow'
 import CarWindow from './CarWindow'
 import { CustomerSearch, Field, SearchField, describe } from './fields'
-import SERVICES from '../services'
-import TagEditor, { COLORS } from './TagEditor'
 import Payments from './Payments'
+import Messages from './Messages'
+import useAutosave from './useAutosave'
+import lineMath from './lineMath'
+import printReceipt from './printReceipt'
+import Window from './Window'
+import Items, { cents, sum } from './Items'
+import './Shop.css'
 import './NewTicketForm.css'
 
-export default function TicketEditor({ ticket, api, columns, columnId, onMove, onSaved, onChanged, onDelete, onClose }) {
+export default function TicketEditor({ ticket, shopName, api, columns, columnId, onMove, onChanged, onDelete, onClose }) {
   const [customer, setCustomer] = useState(null)
+  const [catalog, setCatalog] = useState([])
+  const [chat, setChat] = useState(false)
+  const [stock, setStock] = useState([])
+  const [openLines, setOpenLines] = useState([])
+  useEffect(() => { api.inventory().then(setStock).catch(() => {}) }, [])
+  useEffect(() => {
+    api.services()
+      .then((list) => setCatalog(list.map((s) => { const items = JSON.parse(s.items); return { name: s.name, items, price: sum(items) } })))
+      .catch(() => {}) // the ticket still works without the list
+  }, [])
   const [vehicleId, setVehicleId] = useState(ticket.vehicleId)
   const [odo, setOdo] = useState({ odoIn: ticket.odoIn ?? '', odoOut: ticket.odoOut ?? '' })
-  const [tags, setTags] = useState(ticket.tags ?? [])
-  const [draft, setDraft] = useState({ name: '', color: COLORS[0] }) // tag being typed
+  const tags = ticket.tags ?? [] // edited on the board card
   const [column, setColumn] = useState(columnId)
   const [paid, setPaid] = useState(Number(ticket.paid) || 0)
   const [lines, setLines] = useState(null)
+  const [shop, setShop] = useState(null)
   const [customerForm, setCustomerForm] = useState(null)
   const [carForm, setCarForm] = useState(null)
   const [error, setError] = useState('')
@@ -26,8 +41,27 @@ export default function TicketEditor({ ticket, api, columns, columnId, onMove, o
     Promise.all([
       ticket.customerId ? api.getCustomer(ticket.customerId) : null,
       api.ticketServices(ticket.id),
-    ]).then(([c, l]) => { setCustomer(c); setLines(l) }).catch(fail)
+      api.profile(),
+    ]).then(([c, l, profile]) => {
+      setCustomer(c)
+      setShop(profile)
+      setLines(l.map((line) => {
+        const { base, ...extra } = JSON.parse(line.extra || '{}')
+        return { ...line, price: base ?? line.price, saved: line.price, extra }
+      }))
+    }).catch(fail)
   }, [])
+
+  const itemsOf = (l) => (typeof l.items === 'string' ? JSON.parse(l.items) : l.items ?? [])
+  const calc = (l, items = itemsOf(l)) => lineMath(l, items, shop, column === 'invoice')
+  const named = (lines ?? []).filter((l) => l.name.trim())
+  const maths = shop ? named.map((l) => calc(l)) : []
+
+  // open tickets pick up a changed tax rate
+  useEffect(() => {
+    if (!lines || !shop || column === 'invoice') return
+    if (lines.some((l) => l.saved !== undefined && calc(l).total !== Number(l.saved))) persist().catch(fail)
+  }, [!!lines && !!shop])
 
   // writes the ticket with any changes that haven't reached state yet
   async function persist(changes = {}) {
@@ -39,9 +73,32 @@ export default function TicketEditor({ ticket, api, columns, columnId, onMove, o
       odoIn: num(next.odo.odoIn),
       odoOut: num(next.odo.odoOut),
       tags: next.tags,
-      services: next.lines.filter((l) => l.name.trim()).map((l) => ({ name: l.name, price: Number(l.price) || 0 })),
+      services: next.lines.filter((l) => l.name.trim()).map((l) => {
+        // a box being retyped is briefly empty, so save it as 0
+        const items = (typeof l.items === 'string' ? JSON.parse(l.items) : l.items ?? [])
+          .map((i) => ({ ...i, qty: Number(i.qty) || 0, price: Number(i.price) || 0 }))
+        const math = calc(l, items)
+        return { name: l.name, price: math.total, items: JSON.stringify(items), extra: JSON.stringify(math.extra) }
+      }),
     })
+    setStock(await api.inventory()) // saving moved parts in or out of stock
     await onChanged()
+  }
+
+  // how many of each inventory part a list of items uses
+  const partsUsed = (items) => items.filter((i) => i.kind === 'part' && i.inventoryId)
+    .reduce((used, i) => used.set(i.inventoryId, (used.get(i.inventoryId) ?? 0) + (Number(i.qty) || 0)), new Map())
+  const shortOf = (service) => [...partsUsed(service.items)]
+    .map(([id, qty]) => ({ part: stock.find((s) => s.id === id), qty }))
+    .find(({ part, qty }) => part && (part.quantity <= 0 || part.quantity < qty))?.part
+
+  function addService(service) {
+    const short = shortOf(service)
+    if (short) return setError(`Not enough ${short.name} in stock (${short.quantity} left).`)
+    setError('')
+    const used = partsUsed(service.items)
+    setStock(stock.map((s) => ({ ...s, quantity: s.quantity - (used.get(s.id) ?? 0) })))
+    setLines([...lines, { ...service }])
   }
 
   // fill in a car automatically only when the customer has exactly one
@@ -54,6 +111,27 @@ export default function TicketEditor({ ticket, api, columns, columnId, onMove, o
   }
 
   const setLine = (i, key, value) => setLines(lines.map((l, n) => (n === i ? { ...l, [key]: value } : l)))
+
+  const setItems = (i, items) => setLines(lines.map((l, n) => (n === i ? { ...l, items, price: sum(items) } : l)))
+
+  async function print() {
+    try {
+      const [profile, payments, canned] = await Promise.all([api.profile(), api.payments(ticket.id), api.services()])
+      const cannedNames = new Set(canned.map((s) => s.name.trim()))
+      printReceipt({
+        shop: profile, payments, total, tax,
+        parts: cents(maths.reduce((t, m) => t + m.parts, 0)), labor: cents(maths.reduce((t, m) => t + m.labor, 0)), customer, ticketId: ticket.id, car: car ? describe(car) : '',
+        lines: named.map((l, i) => ({ name: l.name, price: maths[i].net, adjust: maths[i].adjust, items: cannedNames.has(l.name.trim()) ? [] : itemsOf(l) })),
+      })
+    } catch (e) {
+      fail(e)
+    }
+  }
+
+  function send() {
+    const text = [`Ticket #${ticket.id}`, ...named.map((l, i) => `${l.name}: $${maths[i].net.toFixed(2)}`), `Tax: $${tax.toFixed(2)}`, `Total: $${total.toFixed(2)}`]
+    window.location.assign(`mailto:${customer?.email ?? ''}?subject=${encodeURIComponent(`Estimate #${ticket.id}`)}&body=${encodeURIComponent(text.join('\n'))}`)
+  }
 
   const addOwner = (match) => api.addOwner(customer.id, match.id)
     .then(() => api.getCustomer(customer.id)).then((c) => attach(c, match.id)).catch(fail)
@@ -70,27 +148,35 @@ export default function TicketEditor({ ticket, api, columns, columnId, onMove, o
     return rows
   })
 
-  const total = (lines ?? []).filter((l) => l.name.trim()).reduce((sum, l) => sum + (Number(l.price) || 0), 0)
+  const total = cents(maths.reduce((t, m) => t + m.total, 0))
+  const tax = cents(maths.reduce((t, m) => t + m.tax, 0))
 
-  async function saveAll() {
-    if (column === 'invoice' && columnId !== 'invoice' && !(total > 0 && paid >= total - 0.001)) {
+  const autosave = useAutosave(
+    lines && shop && JSON.stringify([customer?.id, vehicleId, odo, lines]),
+    () => { setError(''); return persist() }, fail)
+
+  async function changeColumn(next) {
+    if (next === 'invoice' && !(total > 0 && paid >= total - 0.001)) {
       return setError('This ticket isn’t fully paid, so it can’t go to Invoice.')
     }
-    const pending = draft.name.trim() ? [{ name: draft.name.trim(), color: draft.color }] : []
-    try {
-      await persist({ tags: [...tags, ...pending].slice(0, 10) })
-      if (column !== columnId) onMove(column)
-      await onSaved()
-    } catch (e) {
-      fail(e)
-    }
+    setError('')
+    setColumn(next)
+    await autosave.flush() // parts are saved before stock is counted
+    onMove(next)
   }
 
-  if (!lines) return <div className="new-ticket">{error || 'Loading…'}</div>
+  if (!lines || !shop) return <div className="new-ticket">{error || 'Loading…'}</div>
 
   return (
     <div className="new-ticket">
-      <h2>Ticket #{ticket.id}</h2>
+      <div className="bar">
+        <h2 style={{ flex: 1 }}>#{ticket.id}: {lines[0]?.name || 'New ticket'}{lines.length > 1 && ` and ${lines.length - 1} more`}</h2>
+        <button type="button" onClick={print}>Print</button>
+        <button type="button" onClick={() => (customer ? setChat(true) : setError('Add a customer before sending a message.'))}>Send</button>
+        <button type="button" onClick={onClose}>Close</button>
+      </div>
+      <div className="order">
+      <div>
       <div className="pair">
         <div>
       {customer ? (
@@ -128,41 +214,84 @@ export default function TicketEditor({ ticket, api, columns, columnId, onMove, o
         </div>
       </div>
 
-      <TagEditor tags={tags} onChange={setTags} draft={draft} onDraft={setDraft} />
-
-      <fieldset>
-        <legend>Services</legend>
-        {lines.map((line, i) => (
-          <div key={i} className="row">
-            <Field label="Service" readOnly value={line.name} set={() => {}} />
-            <Field label="Price ($)" type="number" min="0" step="0.01" value={line.price} set={(v) => setLine(i, 'price', v)} />
-            <button type="button" onClick={() => setLines(lines.filter((_, n) => n !== i))}>Remove</button>
-          </div>
-        ))}
-        <select aria-label="Add a service" value="" onChange={(e) => {
-          const service = SERVICES.find((s) => s.name === e.target.value)
-          setLines([...lines, { ...service }])
-        }}>
-          <option value="" disabled>+ Add a service</option>
-          {SERVICES.map((s) => <option key={s.name} value={s.name}>{s.name} (${s.price})</option>)}
+      <h3>Services ({lines.length})</h3>
+      <div className="bar add-service">
+        <select aria-label="Add a canned service" value="" onChange={(e) => addService(catalog[e.target.value])}>
+          <option value="" disabled>+ Add a canned service</option>
+          {catalog.map((s, i) => (
+            <option key={i} value={i} disabled={!!shortOf(s)}>
+              {s.name} (${s.price.toFixed(2)}){shortOf(s) ? ' - out of stock' : ''}
+            </option>
+          ))}
         </select>
-        <strong>Total: ${lines.reduce((sum, l) => sum + (Number(l.price) || 0), 0).toFixed(2)}</strong>
-      </fieldset>
-
-      <Payments api={api} ticketId={ticket.id} total={total} beforePay={persist}
-        onChange={(sum) => { setPaid(sum); onChanged() }} />
-
-      <label>Column
-        <select value={column} onChange={(e) => setColumn(e.target.value)}>
-          {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </label>
-
+        <button className="btn-primary" type="button" onClick={() => {
+          setLines([...lines, { name: '', price: 0, items: [] }])
+          setOpenLines([...openLines, lines.length])
+        }}>+ New service</button>
+      </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button type="button" className="save" onClick={saveAll}>Save</button>
-      <button type="button" onClick={() => window.confirm('Delete this ticket?') && onDelete().catch(fail)}>Delete ticket</button>
-      <button type="button" onClick={onClose}>Close</button>
+      {lines.map((line, i) => {
+        const open = openLines.includes(i)
+        const items = itemsOf(line)
+        const math = calc(line)
+        const change = (changes) => setLine(i, 'extra', { ...math.extra, ...changes })
+        return (
+          <div key={i} className="service-card">
+            <div className="bar">
+              <input aria-label="Service name" maxLength={200} value={line.name} onChange={(e) => setLine(i, 'name', e.target.value)} />
+              <input aria-label="Price" type="number" min="0" step="0.01" readOnly={items.length > 0}
+                value={line.price} onChange={(e) => setLine(i, 'price', e.target.value)} />
+              <button className="btn-icon" type="button" aria-label={open ? 'Collapse' : 'Expand'} aria-expanded={open}
+                onClick={() => setOpenLines(open ? openLines.filter((n) => n !== i) : [...openLines, i])}>{open ? '−' : '+'}</button>
+              <button className="btn-icon" type="button" aria-label="Remove service" onClick={() => {
+                setLines(lines.filter((_, n) => n !== i))
+                setOpenLines([])
+              }}>×</button>
+            </div>
+            {math.adjust !== 0 && <small>{math.adjust < 0 ? 'Discount' : 'Surcharge'} ${Math.abs(math.adjust).toFixed(2)}, now ${math.net.toFixed(2)}</small>}
+            {open && (
+              <>
+                <Items blockEmpty items={items} stock={stock} onChange={(next) => setItems(i, next)} />
+                <div className="bar">
+                  <select aria-label="Discount or surcharge" value={math.extra.kind} onChange={(e) => change({ kind: e.target.value })}>
+                    <option value="discount">Discount</option>
+                    <option value="surcharge">Surcharge</option>
+                  </select>
+                  <input aria-label="Amount" type="number" min="0" step="any" placeholder="0" value={line.extra?.value || ''}
+                    onChange={(e) => change({ value: e.target.value })} />
+                  <select aria-label="Dollars or percent" value={math.extra.percent ? '%' : '$'} onChange={(e) => change({ percent: e.target.value === '%' })}>
+                    <option>$</option>
+                    <option>%</option>
+                  </select>
+                </div>
+              </>
+            )}
+          </div>
+        )
+      })}
+      </div>
+      <aside>
+        <label>Workflow status
+          <select value={column} onChange={(e) => changeColumn(e.target.value)}>
+            {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        <div>Subtotal: ${cents(total - tax).toFixed(2)}</div>
+        <div>Tax: ${tax.toFixed(2)}</div>
+        <div className="grand">Grand total: ${total.toFixed(2)}</div>
+        <Payments api={api} ticketId={ticket.id} total={total} beforePay={persist}
+          onChange={(paidSum) => { setPaid(paidSum); onChanged() }} />
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="btn-danger" type="button" onClick={() => window.confirm('Delete this ticket?') && (autosave.cancel(), onDelete().catch(fail))}>Delete ticket</button>
+      </aside>
+      </div>
 
+      {chat && customer && (
+        <Window onClose={() => setChat(false)}>
+          <Messages api={api} customer={customer} car={car ? describe(car) : 'car'} total={total}
+            shopName={shopName} onEmail={send} onClose={() => setChat(false)} />
+        </Window>
+      )}
       {carForm && (
         <CarWindow api={api} car={carForm.car} owner={customer} odo={odo}
           onPickOwner={setCustomer} onNewOwner={(prefill) => setCustomerForm({ prefill })}

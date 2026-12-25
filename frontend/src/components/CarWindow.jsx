@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import Window from './Window'
 import { CustomerSearch, Field } from './fields'
+import VinScanner from './VinScanner'
+import { cleanVin, decodeVin } from './vin'
 
 const COLORS = [
   ['White', '#fff'], ['Black', '#111'], ['Gray', '#7a7f85'], ['Silver', '#c9cdd2'], ['Blue', '#1d4ed8'],
@@ -12,8 +14,27 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
     : { year: '', make: '', model: '', trim: '', color: '', vin: '', plate: '', plateState: 'MI' })
   const [odoIn, setOdoIn] = useState(odo.odoIn)
   const [odoOut, setOdoOut] = useState(odo.odoOut)
+  const [initial] = useState(() => JSON.stringify([form, odo.odoIn, odo.odoOut]))
   const [history, setHistory] = useState([])
   const [error, setError] = useState('')
+  const [scanning, setScanning] = useState(false)
+  const [looking, setLooking] = useState(false)
+
+  async function lookUp(text) {
+    setScanning(false)
+    const vin = cleanVin(text)
+    if (!vin) return setError('A VIN is 17 letters and numbers, without I, O or Q.')
+    setError('')
+    setForm((current) => ({ ...current, vin }))
+    setLooking(true)
+    try {
+      const found = await decodeVin(vin)
+      setForm((current) => ({ ...current, ...found }))
+    } catch (e) {
+      setError(e.message)
+    }
+    setLooking(false)
+  }
   const field = (label, key, props) => (
     <Field label={label} value={form[key]} set={(v) => setForm({ ...form, [key]: v })} {...props} />
   )
@@ -24,10 +45,11 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
 
   async function save() {
     setError('')
-    if (!form.year || !form.make?.trim() || !form.model?.trim()) return setError('Enter a year, make and model.')
-    if (!owner) return setError('Choose an owner first.')
+    const problem = (message) => (window.confirm(`${message}\nClose without saving?`) ? onClose() : setError(message))
+    if (!form.year || !form.make?.trim() || !form.model?.trim()) return problem('Enter a year, make and model.')
+    if (!owner) return problem('Choose an owner first.')
     if (odoIn !== '' && odoOut !== '' && Number(odoOut) < Number(odoIn)) {
-      return setError('Odometer out can’t be lower than odometer in.')
+      return problem('Odometer out can’t be lower than odometer in.')
     }
     try {
       const data = { ...form, year: Number(form.year) }
@@ -41,8 +63,14 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
     }
   }
 
+  // closing the window is what saves it
+  function finish() {
+    if (JSON.stringify([form, odoIn, odoOut]) === initial) return onClose()
+    save()
+  }
+
   return (
-    <Window onClose={onClose}>
+    <Window onClose={finish}>
       <div className="new-ticket">
         <h2>Car</h2>
         {field('Year', 'year', { type: 'number' })}
@@ -57,8 +85,12 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
         <div className="row">{field('Make', 'make')}{field('Model', 'model')}</div>
         <div className="row">
           {field('VIN', 'vin', { maxLength: 17 })}
-          <button type="button" onClick={() => setError('VIN scanning isn’t built yet. Type the VIN for now.')}>Scan</button>
+          <button type="button" onClick={() => setScanning(!scanning)}>{scanning ? 'Stop' : 'Scan'}</button>
+          <button type="button" disabled={looking || !form.vin} onClick={() => lookUp(form.vin)}>
+            {looking ? 'Looking up…' : 'Decode'}
+          </button>
         </div>
+        {scanning && <VinScanner onScan={lookUp} />}
         {field('Trim', 'trim')}
         <div className="row">{field('License plate', 'plate', { maxLength: 10 })}{field('Plate state', 'plateState', { maxLength: 2 })}</div>
         <div className="row">
@@ -82,8 +114,7 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
         </fieldset>
 
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button type="button" className="save" onClick={save}>Save</button>
-        <button type="button" onClick={onClose}>Close</button>
+        <button type="button" onClick={finish}>Close</button>
       </div>
     </Window>
   )

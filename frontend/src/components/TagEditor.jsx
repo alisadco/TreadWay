@@ -15,7 +15,7 @@ export default function TagEditor({ tags, onChange, draft, onDraft }) {
   }
 
   return (
-    <fieldset>
+    <fieldset className="tags">
       <legend>Tags</legend>
       {tags.map((tag, i) => (
         <button type="button" key={i} className="tag-remove" aria-label={`Remove tag ${tag.name}`}

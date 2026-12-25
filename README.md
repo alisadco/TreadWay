@@ -26,7 +26,13 @@ A shop management app for tire shops: track each job from estimate to invoice.
 - Customer and vehicle history
 
 **Money**
-- Service lines and totals
+- Service lines and totals, with discounts, surcharges and sales tax
+- Canned services made of parts, labor and misc items
+- A4 receipts
+
+**Inventory and vehicles**
+- Stock that follows parts on tickets, min/max levels and a reorder report
+- VIN camera scanning and decoding
 - Card and cash payment records, including deposits
 - Only fully paid tickets can move to Invoice
 
@@ -35,31 +41,31 @@ A shop management app for tire shops: track each job from estimate to invoice.
 **Payments**
 - [ ] Card processing through a provider such as Stripe or Square (never store card numbers)
 - [ ] Refunds and voids
-- [ ] Sales tax, fees and discounts
+- [x] Sales tax, fees and discounts
 
 **Messaging**
-- [ ] Text messaging with customers, with consent and opt-out
+- [x] Text messaging with customers, with consent and opt-out
 - [ ] Text "your car is ready" and estimate approval links
 
 **Receipts and invoices**
-- [ ] Print receipts
+- [x] Print receipts
 - [ ] Create PDF estimates, invoices and receipts
 - [ ] Email a PDF
 - [ ] Text a link to a PDF
 - [ ] Keep a fixed copy of each invoice as it was issued
 
 **Canned services**
-- [ ] Services page where each shop sets names, prices and labor (replaces the temporary list)
-- [ ] Packages, such as four tires with mounting, balancing and disposal
+- [x] Services page where each shop sets names, prices and labor (replaces the temporary list)
+- [x] Packages, such as four tires with mounting, balancing and disposal
 
 **Inventory**
 - [ ] Tires by brand, model, size and quantity
-- [ ] Stock deducted when used on a ticket
+- [x] Stock deducted when used on a ticket
 - [ ] Low-stock alerts, suppliers and cost tracking
 
 **Vehicle lookup**
-- [ ] Camera VIN scanning
-- [ ] VIN decoding with the NHTSA vPIC database
+- [x] Camera VIN scanning
+- [x] VIN decoding with the NHTSA vPIC database
 - [ ] Tire and wheel fitment from the Wheel-Size API
 - [ ] License plate search through a plate-to-VIN service
 
@@ -105,6 +111,14 @@ cd backend
 cd frontend
 npm install
 npm run dev
+```
+
+To send texts, set these in terminal 1 before starting the backend (never commit them):
+
+```powershell
+$env:TWILIO_ACCOUNT_SID="..."
+$env:TWILIO_AUTH_TOKEN="..."
+$env:TWILIO_FROM_NUMBER="+1..."
 ```
 
 Open http://localhost:5173 and create an account. For Storybook, run `npm run storybook` in `frontend`.

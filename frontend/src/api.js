@@ -35,9 +35,11 @@ export async function logout() {
   if (!res.ok) throw new Error('Could not log out. Try again.')
 }
 
-export async function createShop({ name, phone }) {
+export async function createShop({ name, phone, address, logo }) {
   const res = await post('/api/shops', { json: { name, phone } })
   if (!res.ok) throw new Error('Could not create the shop. Check the name and try again.')
+  const { id } = await res.json()
+  await ticketApi(id).saveProfile({ phone, address, logo })
 }
 
 export async function joinShop(code) {
@@ -108,6 +110,17 @@ export function ticketApi(shopId) {
     removeCar: (customerId, carId) => send(`/customers/${customerId}/cars/${carId}/remove`),
     editCar: (id, car) => send(`/cars/${id}`, car),
     history: (key, id) => read(`/tickets?${key}=${id}`),
+    inventory: () => read('/inventory'),
+    saveItem: (item) => send('/inventory', item),
+    deleteItem: (id) => send(`/inventory/${id}/delete`),
+    services: () => read('/services'),
+    saveServices: (services) => send('/services', { services }),
+    messages: (customerId) => read(`/customers/${customerId}/messages`),
+    sendMessage: (customerId, body) => send(`/customers/${customerId}/messages`, { body }),
+    setConsent: (customerId, agreed) => send(`/customers/${customerId}/consent`, { agreed }),
+    profile: () => read('/profile'),
+    saveProfile: (profile) => send('/profile', profile),
+    saveTags: (id, tags) => send(`/tickets/${id}/tags`, { tags }),
     ticketServices: (id) => read(`/tickets/${id}/services`),
     payments: (id) => read(`/tickets/${id}/payments`),
     addPayment: (id, payment) => send(`/tickets/${id}/payments`, payment),

@@ -22,11 +22,11 @@ public class ShopController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public void create(
+    public java.util.Map<String, Long> create(
         @Valid @RequestBody CreateShopRequest request,
         Principal principal
     ) {
-        shopService.createShop(request, principal);
+        return java.util.Map.of("id", shopService.createShop(request, principal));
     }
 
     @PostMapping("/join")

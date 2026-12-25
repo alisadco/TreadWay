@@ -4,9 +4,13 @@ import ShopSetup from './components/ShopSetup'
 import ShopBoard from './components/ShopBoard'
 import Window from './components/Window'
 import ColumnManager from './components/ColumnManager'
+import Inventory from './components/Inventory'
+import ShopProfile from './components/ShopProfile'
+import Services from './components/Services'
 import './Home.css'
 import { createShop, getMe, joinShop, login, logout, register, selectShop, leaveShop } from './api'
 import './theme.css'
+import './buttons.css'
 
 export default function App() {
   const [user, setUser] = useState(undefined) // undefined means still checking
@@ -114,7 +118,8 @@ export default function App() {
         <Window onClose={closePanel}>
           <div className="panel">
             <h2>{panel}</h2>
-            {(panel === 'Inventory' || panel === 'Services') && <p>Coming soon.</p>}
+            {panel === 'Inventory' && <Inventory key={shop.id} shopId={shop.id} />}
+            {panel === 'Services' && <Services key={shop.id} shopId={shop.id} />}
             {panel === 'Shops' && (
               <>
                 <select aria-label="Current shop" value={shop.id} disabled={busy}
@@ -124,8 +129,9 @@ export default function App() {
                 <p>Join code: <strong>{shop.joinCode}</strong></p>
                 <button onClick={() => setAddingShop(!addingShop)}>Create or join a shop</button>
                 {addingShop && setup}
+                <ShopProfile key={`profile-${shop.id}`} shopId={shop.id} />
                 <ColumnManager key={shop.id} shopId={shop.id} onChanged={() => setBoardVersion((v) => v + 1)} />
-                <button disabled={busy} onClick={leave}>Leave shop</button>
+                <button className="btn-danger" disabled={busy} onClick={leave}>Leave shop</button>
               </>
             )}
             {panel === 'Account settings' && (
@@ -143,7 +149,7 @@ export default function App() {
               </>
             )}
             {error && !addingShop && <p role="alert">{error}</p>}
-            <button onClick={closePanel}>Close</button>
+            <button className="panel-close" onClick={closePanel}>Close</button>
           </div>
         </Window>
       )}

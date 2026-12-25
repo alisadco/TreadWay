@@ -10,7 +10,7 @@ const SAMPLE_TICKETS = [
   { id: 101, car: 'Blue 2019 Honda Civic EX', customerName: 'Sam Carter', phone: '313-555-0142', service: 'Mount and balance 4 tires', price: 120 },
 ]
 
-export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns = [], initialPlacements = [], onChange, onOpen, matches = () => true }) {
+export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns = [], initialPlacements = [], onChange, onOpen, onTags, matches = () => true }) {
   const [columns, setColumns] = useState([ESTIMATE, ...initialColumns, INVOICE])
   const [limits, setLimits] = useState({})
   // the order of this list is the order of the cards
@@ -93,7 +93,7 @@ export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns =
             <input autoFocus value={name} maxLength={30} onChange={(e) => setName(e.target.value)} />
           </label>
           {error && <p role="alert">{error}</p>}
-          <button type="submit">Add column</button>
+          <button className="btn-primary" type="submit">Add column</button>
           <button type="button" onClick={close}>Cancel</button>
         </form>
       ) : (
@@ -128,7 +128,8 @@ export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns =
             >
             {inColumn.slice(0, limit).map((ticket, i) => (
               <div key={ticket.id} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen?.(ticket)} onDrop={(e) => dropOnCard(e, column, inColumn, i)} onClick={(e) => !e.target.closest('a, button, label') && onOpen?.(ticket)} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', ticket.id)}>
-                <TicketCard {...ticket} status={column.name} color={COLORS[index % COLORS.length]} />
+                <TicketCard {...ticket} status={column.name} color={COLORS[index % COLORS.length]}
+                  onTags={onTags && ((tags) => onTags(ticket.id, tags))} />
               </div>
             ))}
             </div>

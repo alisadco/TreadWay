@@ -6,6 +6,7 @@ export default function CustomerWindow({ api, customer, prefill, onSaved, onAddC
   const [form, setForm] = useState(() => customer
     ? { ...customer, firstName: customer.firstName ?? customer.name }
     : { firstName: '', lastName: '', phone: '', email: '', address: '', city: '', state: 'MI', zip: '', ...prefill })
+  const [initial] = useState(() => JSON.stringify(form))
   const [history, setHistory] = useState(null)
   const [error, setError] = useState('')
   const field = (label, key, props) => (
@@ -25,8 +26,20 @@ export default function CustomerWindow({ api, customer, prefill, onSaved, onAddC
     return api.getCustomer(customer.id)
   }
 
+  // closing the window is what saves it
+  async function finish() {
+    if (JSON.stringify(form) === initial) return onClose()
+    try {
+      onSaved(await save())
+      onClose()
+    } catch (e) {
+      if (window.confirm(`${e.message}\nClose without saving?`)) onClose()
+      else setError(e.message)
+    }
+  }
+
   return (
-    <Window onClose={onClose}>
+    <Window onClose={finish}>
       <div className="new-ticket">
         <h2>Customer</h2>
         <div className="row">{field('First', 'firstName')}{field('Last', 'lastName')}</div>
@@ -39,7 +52,10 @@ export default function CustomerWindow({ api, customer, prefill, onSaved, onAddC
           <legend>Cars</legend>
           {customer?.cars.map((c) => (
             <div key={c.id} className="row">
-              <button type="button" onClick={() => onEditCar(c)}>{describe(c)}</button>
+              <button type="button" onClick={() => attempt(async () => {
+                if (JSON.stringify(form) !== initial) onSaved(await save())
+                onEditCar(c)
+              })}>{describe(c)}</button>
               <button type="button" onClick={() => window.confirm(`Remove ${describe(c)}?`) && attempt(async () => {
                 await api.removeCar(customer.id, c.id)
                 onSaved(await api.getCustomer(customer.id), c.id)
@@ -56,11 +72,7 @@ export default function CustomerWindow({ api, customer, prefill, onSaved, onAddC
         {history?.map((r) => <p key={r.id}>#{r.id}, {r.date}: {r.service || 'No service'}, ${r.price}</p>)}
 
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button type="button" className="save" onClick={() => attempt(async () => {
-          onSaved(await save())
-          onClose()
-        })}>Save</button>
-        <button type="button" onClick={onClose}>Close</button>
+        <button type="button" onClick={finish}>Close</button>
       </div>
     </Window>
   )

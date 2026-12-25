@@ -66,11 +66,11 @@ export default function ColumnManager({ shopId, onChanged }) {
           >
             <span aria-hidden="true">☰</span>
             <span className="column-name">{column.name}</span>
-            <button type="button" aria-label={`Move ${column.name} up`} disabled={i === 0}
+            <button className="btn-icon" type="button" aria-label={`Move ${column.name} up`} disabled={i === 0}
               onClick={() => reorder(i, i - 1)}>↑</button>
-            <button type="button" aria-label={`Move ${column.name} down`} disabled={i === board.columns.length - 1}
+            <button className="btn-icon" type="button" aria-label={`Move ${column.name} down`} disabled={i === board.columns.length - 1}
               onClick={() => reorder(i, i + 1)}>↓</button>
-            <button type="button" onClick={() => remove(column)}>Delete</button>
+            <button className="btn-danger" type="button" onClick={() => remove(column)}>Delete</button>
           </li>
         ))}
       </ul>

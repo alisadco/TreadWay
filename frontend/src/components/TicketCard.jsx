@@ -1,5 +1,5 @@
 import './TicketCard.css'
-import TagPill from './TagPill'
+import CardTags from './CardTags'
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
@@ -17,7 +17,7 @@ function groupServices(service) {
   return [...counts]
 }
 
-export default function TicketCard({ id, status, color, car, customerName, phone, service, price, plate, tags = [], paid = 0 }) {
+export default function TicketCard({ id, status, color, car, customerName, phone, service, price, plate, tags = [], paid = 0, onTags }) {
   const paint = CAR_COLORS[car?.split(' ')[0]]
 
   const services = groupServices(service)
@@ -32,9 +32,7 @@ export default function TicketCard({ id, status, color, car, customerName, phone
         {paint && <span className="car-swatch" style={{ background: paint }} aria-hidden="true" />}
         {car || 'No vehicle'}
       </h3>
-      {tags.length > 0 && (
-        <div className="ticket-tags">{tags.map((tag, i) => <TagPill key={i} {...tag} />)}</div>
-      )}
+      {(onTags || tags.length > 0) && <CardTags tags={tags} onSave={onTags} />}
       <p className="ticket-service" title={services.map(([name, n]) => (n > 1 ? `${name} x${n}` : name)).join(', ')}>
         {services.map(([name, n], i) => (
           <span key={name}>

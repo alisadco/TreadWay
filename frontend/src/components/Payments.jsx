@@ -43,13 +43,13 @@ export default function Payments({ api, ticketId, total, beforePay, onChange }) 
     : paid > 0 ? `Deposit paid: $${paid.toFixed(2)}, $${balance.toFixed(2)} due` : 'Unpaid'
 
   return (
-    <fieldset>
+    <fieldset className="payments">
       <legend>Payment</legend>
       <strong>{status}</strong>
       {payments.map((p) => (
         <div key={p.id} className="row">
           <span>{p.date}, {p.method === 'CARD' ? 'Card' : 'Cash'}, ${Number(p.amount).toFixed(2)}</span>
-          <button type="button" disabled={busy} onClick={() => window.confirm('Remove this payment record?')
+          <button className="btn-danger" type="button" disabled={busy} onClick={() => window.confirm('Remove this payment record?')
             && change(() => api.removePayment(ticketId, p.id))}>Remove</button>
         </div>
       ))}
@@ -64,7 +64,7 @@ export default function Payments({ api, ticketId, total, beforePay, onChange }) 
           <label>Amount ($)
             <input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </label>
-          <button type="button" disabled={busy} onClick={record}>Record payment</button>
+          <button className="btn-money" type="button" disabled={busy} onClick={record}>Record payment</button>
         </div>
       )}
       {error && <p className="form-error" role="alert">{error}</p>}

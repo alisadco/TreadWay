@@ -28,7 +28,7 @@ export default function AuthForm({ mode = 'login', error = '', busy = false, onS
         ? { autoComplete: 'new-password', minLength: 8, maxLength: 72 }
         : { autoComplete: 'current-password' })}
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" disabled={busy}>{busy ? 'Please wait…' : action}</button>
+      <button className="btn-primary" type="submit" disabled={busy}>{busy ? 'Please wait…' : action}</button>
       <button type="button" className="link" onClick={onSwitchMode}>
         {registering ? 'I already have an account' : 'Create a new account'}
       </button>

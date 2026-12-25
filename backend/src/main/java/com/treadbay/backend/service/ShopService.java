@@ -31,7 +31,7 @@ public class ShopService {
     }
 
     @Transactional
-    public void createShop(
+    public Long createShop(
         CreateShopRequest request,
         Principal principal
     ) {
@@ -43,6 +43,7 @@ public class ShopService {
         Shop savedShop = shops.save(shop);
 
         addMember(principal, savedShop);
+        return savedShop.getId();
     }
 
     @Transactional

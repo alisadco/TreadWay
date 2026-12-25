@@ -33,7 +33,9 @@ public class TicketController {
     public record Customer(Long id, String name, String phone, String firstName, String lastName, String email,
         String address, String city, String state, String zip, List<Car> cars) {}
     public record Line(@NotBlank @Size(max = 200) String name,
-        @NotNull @DecimalMin("0") @Digits(integer = 6, fraction = 2) BigDecimal price) {}
+        @NotNull @DecimalMin("0") @Digits(integer = 6, fraction = 2) BigDecimal price,
+        @Size(max = 20000) String items, @Size(max = 1000) String extra) {}
+    public record TagList(@NotNull @Size(max = 10) List<@NotNull @Valid Tag> tags) {}
     public record CarMatch(Car car, List<Customer> owners) {}
     public record Ticket(Long id, Long customerId, Long vehicleId, String car, String customerName,
         String phone, String service, BigDecimal price, String plate, Integer odoIn, Integer odoOut, String date,
@@ -203,17 +205,32 @@ public class TicketController {
         db.update("DELETE FROM ticket_services WHERE ticket_id = ?", ticketId);
         int position = 0;
         for (Line line : t.services()) {
-            db.update("INSERT INTO ticket_services (ticket_id, position, name, price) VALUES (?, ?, ?, ?)",
-                ticketId, position++, line.name().trim(), line.price());
+            db.update("INSERT INTO ticket_services (ticket_id, position, name, price, items, extra) VALUES (?, ?, ?, ?, coalesce(?::jsonb, '[]'), coalesce(?::jsonb, '{}'))",
+                ticketId, position++, line.name().trim(), line.price(), line.items(), line.extra());
+        }
+    }
+
+    @PostMapping("/tickets/{ticketId}/tags")
+    public void saveTags(@PathVariable Long shopId, @PathVariable Long ticketId,
+            @Valid @RequestBody TagList body, Principal principal) {
+        requireMember(shopId, principal);
+        if (count("SELECT count(*) FROM tickets WHERE id = ? AND shop_id = ?", ticketId, shopId) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        db.update("DELETE FROM ticket_tags WHERE ticket_id = ?", ticketId);
+        int position = 0;
+        for (Tag tag : body.tags()) {
+            db.update("INSERT INTO ticket_tags (ticket_id, position, name, color) VALUES (?, ?, ?, ?)",
+                ticketId, position++, tag.name().trim(), tag.color());
         }
     }
 
     @GetMapping("/tickets/{ticketId}/services")
     public List<Line> services(@PathVariable Long shopId, @PathVariable Long ticketId, Principal principal) {
         requireMember(shopId, principal);
-        return db.query("SELECT s.name, s.price FROM ticket_services s JOIN tickets t ON t.id = s.ticket_id "
+        return db.query("SELECT s.name, s.price, s.items, s.extra FROM ticket_services s JOIN tickets t ON t.id = s.ticket_id "
             + "WHERE t.id = ? AND t.shop_id = ? ORDER BY s.position",
-            (rs, row) -> new Line(rs.getString("name"), rs.getBigDecimal("price")), ticketId, shopId);
+            (rs, row) -> new Line(rs.getString("name"), rs.getBigDecimal("price"), rs.getString("items"), rs.getString("extra")), ticketId, shopId);
     }
 
     @PostMapping("/tickets/{ticketId}/delete")

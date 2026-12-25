@@ -43,6 +43,18 @@ export default function ShopBoard({ shopId, shopName, nav }) {
     await refresh()
   }
 
+  async function saveTags(ticketId, tags) {
+    try {
+      await api.saveTags(ticketId, tags)
+      await refresh()
+      setError('')
+      return true
+    } catch (e) {
+      fail(e)
+      return false
+    }
+  }
+
   const words = query.toLowerCase().trim()
   const shown = tickets.filter((t) =>
     [`#${t.id}`, t.car, t.customerName, t.phone, t.phone?.replace(/\D/g, ''), t.service, t.plate]
@@ -70,23 +82,23 @@ export default function ShopBoard({ shopId, shopName, nav }) {
         <div className="topbar-left">
           <input type="search" aria-label="Search tickets" placeholder="Search" value={query}
             onChange={(e) => setQuery(e.target.value)} />
-          <button className="new-button" onClick={newTicket}>+ New ticket</button>
+          <button className="btn-primary new-button" onClick={newTicket}>+ New ticket</button>
         </div>
         <strong>{shopName}</strong>
         {nav}
       </header>
       {open && (
         <Window key={open.id} onClose={() => setOpenId(null)}>
-        <TicketEditor ticket={open}
+        <TicketEditor ticket={open} shopName={shopName}
           columns={[{ id: 'estimate', name: 'Estimate' }, ...board.columns, { id: 'invoice', name: 'Invoice' }]}
           columnId={board.placements.find((p) => p.ticketId === open.id)?.columnId ?? 'estimate'}
           onMove={(columnId) => moveTicket(open.id, columnId)} api={api} onDelete={remove} onChanged={refresh}
           onClose={() => setOpenId(null)}
-          onSaved={async () => { await refresh(); setOpenId(null) }} />
+/>
         </Window>
       )}
       <TicketBoard key={version} tickets={tickets} matches={(t) => shown.includes(t)} initialColumns={board.columns} initialPlacements={board.placements}
-        onChange={save} onOpen={(t) => setOpenId(t.id)} />
+        onChange={save} onTags={saveTags} onOpen={(t) => setOpenId(t.id)} />
     </>
   )
 }
