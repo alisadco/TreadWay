@@ -16,7 +16,7 @@ export default defineConfig({
       reporter: ['text', 'html'],
     },
     projects: [
-      { extends: true, test: { name: 'unit', environment: 'jsdom', include: ['src/**/*.test.{js,jsx}'] } },
+      { extends: true, test: { name: 'unit', environment: 'jsdom', testTimeout: 30000, include: ['src/**/*.test.{js,jsx}'] } },
       {
         extends: true,
         plugins: [

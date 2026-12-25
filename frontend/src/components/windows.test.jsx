@@ -106,7 +106,7 @@ describe('car window', () => {
     open()
     click('Scan')
     await until(() => expect(screen.getByLabelText('VIN').value).toBe(VIN))
-    expect(stop).toHaveBeenCalled()
+    await until(() => expect(stop).toHaveBeenCalled()) // React stops the camera just after updating the page
   })
 })
 

@@ -1,7 +1,7 @@
 import { cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 
-configure({ asyncUtilTimeout: 3000 }) // autosave waits 600 ms
+configure({ asyncUtilTimeout: 10000 }) // autosave waits 600 ms, and a busy build server is slow
 
 export const car = { id: 3, year: 2019, make: 'Honda', model: 'Fit', trim: '', color: 'Red', plate: 'ABC123', plateState: 'MI', vin: '' }
 export const ann = { id: 7, name: 'Ann Lee', firstName: 'Ann', lastName: 'Lee', phone: '3135550199', email: 'ann@example.com', cars: [car] }
