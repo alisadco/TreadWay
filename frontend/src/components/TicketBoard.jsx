@@ -7,6 +7,8 @@ const COLORS = ['#6b7280', '#1d4ed8', '#f5c400', '#15803d', '#b42318', '#7e22ce'
 const ESTIMATE = { id: 'estimate', name: 'Estimate' }
 const INVOICE = { id: 'invoice', name: 'Invoice' }
 const PAGE = 20
+// crypto.randomUUID only exists on https and localhost, so this works on a plain http server too
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('')
 const SAMPLE_TICKETS = [
   { id: 101, car: 'Blue 2019 Honda Civic EX', customerName: 'Sam Carter', phone: '313-555-0142', service: 'Mount and balance 4 tires', price: 120 },
 ]
@@ -39,7 +41,7 @@ export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns =
     const title = name.trim()
     const problem = columnProblem(name, columns)
     if (problem) return setError(problem)
-    const next = [...columns.slice(0, -1), { id: crypto.randomUUID(), name: title }, INVOICE]
+    const next = [...columns.slice(0, -1), { id: newId(), name: title }, INVOICE]
     setColumns(next)
     report(next, layout)
     close()
