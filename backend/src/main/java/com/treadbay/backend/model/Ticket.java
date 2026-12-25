@@ -40,6 +40,7 @@ public class Ticket {
     @ElementCollection
     @CollectionTable(name = "ticket_services", joinColumns = @JoinColumn(name = "ticket_id"))
     @OrderColumn(name = "position")
+    @BatchSize(size = 200) // reports read many tickets at once
     private List<ServiceLine> services = new ArrayList<>();
 
     @ElementCollection
