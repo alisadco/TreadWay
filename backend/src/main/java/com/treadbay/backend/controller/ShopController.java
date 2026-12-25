@@ -7,6 +7,7 @@ import com.treadbay.backend.service.ShopService;
 
 import jakarta.validation.Valid;
 import java.security.Principal;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,11 +23,11 @@ public class ShopController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public java.util.Map<String, Long> create(
+    public Map<String, Long> create(
         @Valid @RequestBody CreateShopRequest request,
         Principal principal
     ) {
-        return java.util.Map.of("id", shopService.createShop(request, principal));
+        return Map.of("id", shopService.createShop(request, principal));
     }
 
     @PostMapping("/join")

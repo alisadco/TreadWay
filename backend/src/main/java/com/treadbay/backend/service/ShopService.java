@@ -9,10 +9,8 @@ import com.treadbay.backend.repository.ShopRepository;
 import com.treadbay.backend.repository.UserRepository;
 import java.security.Principal;
 import java.security.SecureRandom;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ShopService {
@@ -53,9 +51,7 @@ public class ShopService {
     ) {
         Shop shop = shops.findByJoinCode(
             request.code().trim().toUpperCase()
-        ).orElseThrow(() ->
-            new ResponseStatusException(HttpStatus.NOT_FOUND)
-        );
+        ).orElseThrow(Errors::notFound);
 
         addMember(principal, shop);
     }
@@ -64,12 +60,7 @@ public class ShopService {
     public void selectDefaultShop(Long id, Principal principal) {
         User user = getUser(principal);
 
-        Shop shop = user.getShops().stream()
-            .filter(s -> s.getId().equals(id))
-            .findFirst()
-            .orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND)
-            );
+        Shop shop = findShop(user, id);
 
         user.setDefaultShop(shop);
     }
@@ -78,12 +69,7 @@ public class ShopService {
     public void leaveShop(Long id, Principal principal) {
         User user = getUser(principal);
 
-        Shop shop = user.getShops().stream()
-            .filter(s -> s.getId().equals(id))
-            .findFirst()
-            .orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND)
-            );
+        Shop shop = findShop(user, id);
 
         user.getShops().remove(shop);
 
@@ -103,11 +89,17 @@ public class ShopService {
         user.setDefaultShop(shop);
     }
 
+    // only finds shops the user belongs to
+    private Shop findShop(User user, Long id) {
+        return user.getShops().stream()
+            .filter(s -> s.getId().equals(id))
+            .findFirst()
+            .orElseThrow(Errors::notFound);
+    }
+
     private User getUser(Principal principal) {
         return users.findByEmail(principal.getName())
-            .orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.UNAUTHORIZED)
-            );
+            .orElseThrow(Errors::unauthorized);
     }
 
     private String newCode() {

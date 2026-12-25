@@ -1,46 +1,37 @@
 package com.treadbay.backend.controller;
 
-import com.treadbay.backend.service.ShopAccess;
+import com.treadbay.backend.dto.ShopProfileRequest;
+import com.treadbay.backend.dto.ShopProfileResponse;
+import com.treadbay.backend.service.ShopProfileService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
 import java.security.Principal;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/shops/{shopId}/profile")
 public class ShopProfileController {
 
-    public record Profile(@Size(max = 30) String phone, @Size(max = 200) String address,
-        @Size(max = 3000000) @Pattern(regexp = "|data:image/png;base64,[A-Za-z0-9+/=]+") String logo,
-        @DecimalMin("0") @DecimalMax("30") @Digits(integer = 2, fraction = 3) java.math.BigDecimal taxRate,
-        Boolean taxLabor) {}
+    private final ShopProfileService profileService;
 
-    private final JdbcTemplate db;
-    private final ShopAccess access;
-
-    public ShopProfileController(JdbcTemplate db, ShopAccess access) {
-        this.db = db;
-        this.access = access;
+    public ShopProfileController(ShopProfileService profileService) {
+        this.profileService = profileService;
     }
 
     @GetMapping
-    public Map<String, Object> get(@PathVariable Long shopId, Principal principal) {
-        access.requireMember(shopId, principal);
-        return db.queryForMap("SELECT name, coalesce(phone, '') AS phone, coalesce(address, '') AS address, "
-            + "coalesce(logo, '') AS logo, "
-            + "tax_rate AS \"taxRate\", tax_labor AS \"taxLabor\" FROM shops WHERE id = ?", shopId);
+    public ShopProfileResponse get(@PathVariable Long shopId, Principal principal) {
+        return profileService.get(shopId, principal);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void save(@PathVariable Long shopId, @Valid @RequestBody Profile p, Principal principal) {
-        access.requireMember(shopId, principal);
-        db.update("UPDATE shops SET phone = ?, address = ?, logo = ?, "
-            + "tax_rate = coalesce(?, tax_rate), tax_labor = coalesce(?, tax_labor) WHERE id = ?",
-            p.phone(), p.address(), p.logo(), p.taxRate(), p.taxLabor(), shopId);
+    public void save(@PathVariable Long shopId, @Valid @RequestBody ShopProfileRequest request, Principal principal) {
+        profileService.save(shopId, request, principal);
     }
 }
