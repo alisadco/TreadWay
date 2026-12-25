@@ -1,7 +1,0 @@
-.shop-setup { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem; padding: 1rem; text-align: left; }
-.shop-setup form { display: flex; flex-direction: column; gap: 0.75rem; width: 16rem; padding: 1rem; border: 2px solid currentColor; }
-.shop-setup h2 { margin: 0; }
-.shop-setup label { display: flex; flex-direction: column; gap: 0.25rem; }
-.shop-setup input, .shop-setup button { font: inherit; padding: 0.5rem; }
-.shop-setup button { cursor: pointer; }
-.shop-error { flex-basis: 100%; margin: 0; text-align: center; color: #b42318; }

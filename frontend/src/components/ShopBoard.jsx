@@ -3,8 +3,9 @@ import TicketBoard from './TicketBoard'
 import TicketEditor from './TicketEditor'
 import { getBoard, getTickets, saveBoard, ticketApi } from '../api'
 import Window from './Window'
+import Icon from './Icon'
 
-export default function ShopBoard({ shopId, shopName, nav }) {
+export default function ShopBoard({ shopId, shopName }) {
   const [query, setQuery] = useState('')
   const [board, setBoard] = useState(null)
   const [tickets, setTickets] = useState([])
@@ -75,26 +76,26 @@ export default function ShopBoard({ shopId, shopName, nav }) {
   if (!board) {
     return (
       <>
-        <header className="topbar"><strong>{shopName}</strong>{nav}</header>
-        {error ? <p role="alert">{error}</p> : <p>Loading…</p>}
+        <header className="topbar"><h2>Workflow</h2></header>
+        {error ? <p role="alert">{error}</p> : <p className="empty">Loading…</p>}
       </>
     )
   }
 
   return (
     <>
-      {error && <p role="alert">{error}</p>}
       <header className="topbar">
-        <div className="topbar-left">
-          <input type="search" aria-label="Search tickets" placeholder="Search" maxLength={100} value={query}
-            onChange={(e) => setQuery(e.target.value)} />
-          <button className="btn-primary new-button" onClick={newTicket}>+ New ticket</button>
+        <h2>Workflow</h2>
+        <div className="search">
+          <Icon name="search" size={18} />
+          <input type="search" aria-label="Search tickets" placeholder="Search customer, vehicle, plate, service or ticket #"
+            maxLength={100} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        <strong>{shopName}</strong>
-        {nav}
+        <button className="btn-primary" onClick={newTicket}>+ New ticket</button>
       </header>
+      {error && <p role="alert">{error}</p>}
       {open && (
-        <Window key={open.id} onClose={closeTicket}>
+        <Window wide key={open.id} onClose={closeTicket}>
         <TicketEditor ticket={open} shopName={shopName}
           columns={[{ id: 'estimate', name: 'Estimate' }, ...board.columns, { id: 'invoice', name: 'Invoice' }]}
           columnId={board.placements.find((p) => p.ticketId === open.id)?.columnId ?? 'estimate'}

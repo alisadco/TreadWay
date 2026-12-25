@@ -31,14 +31,14 @@ export default function Items({ items, stock, onChange, blockEmpty }) {
   return (
     <div className="items">
       {items.length > 0 && (
-        <table>
+        <div className="items-table"><table>
           <thead><tr><th>Item</th><th>Hrs/Qty</th><th>Rate/Price</th><th>Charge ($)</th><th>Subtotal</th><th>Order</th><th /></tr></thead>
           <tbody>
             {items.map((item, n) => (
               <tr key={n}>
-                <td><small>{KINDS[item.kind][0]}</small>
+                <td><span className="item-name"><small>{KINDS[item.kind][0]}</small>
                   <input aria-label="Item name" maxLength={200} value={item.name} aria-invalid={itemErrors(item).name ? true : undefined}
-                    onChange={(e) => edit(n, { name: e.target.value })} />
+                    onChange={(e) => edit(n, { name: e.target.value })} /></span>
                   <FieldError>{firstError(itemErrors(item))}</FieldError></td>
                 <td>{number(item, n, 'qty', KINDS[item.kind][1])}</td>
                 <td>{number(item, n, 'price', KINDS[item.kind][2])}</td>
@@ -52,7 +52,7 @@ export default function Items({ items, stock, onChange, blockEmpty }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       <select aria-label="Add a part from inventory" value="" onChange={(e) => {
         const part = stock.find((s) => String(s.id) === e.target.value)

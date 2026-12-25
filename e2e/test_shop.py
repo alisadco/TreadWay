@@ -77,6 +77,26 @@ def test_services(app):
     app.see("$200.00")
 
 
+def test_revenue_and_profit(app):
+    app.new_item(price=100, quantity=10)  # each one costs 35
+    item = app.get("/inventory")[0]["id"]
+    ticket = app.new_ticket()
+    app.post(f"/tickets/{ticket}", {"customerId": None, "vehicleId": None, "odoIn": None, "odoOut": None, "tags": [], "services": [
+        {"name": "Tires", "price": 220, "extra": '{"base":200,"rate":10}',
+         "items": '[{"kind":"part","name":"Tire","qty":2,"price":100,"inventoryId":%d}]' % item}]})
+    app.open("Reports")
+    app.see("No payments were taken in this time.")
+    app.post(f"/tickets/{ticket}/payments", {"method": "CARD", "amount": 220})
+    for period in ("Week", "Month", "Day"):
+        app.click(period)
+        app.see("Revenue $200.00", "Cost of parts $70.00", "Profit $130.00", "Profit margin 65%")
+        assert app.driver.execute_script("const p = document.querySelector('.page'); return p.scrollWidth <= p.clientWidth"), "the page is too wide"
+    app.click("Earlier")
+    app.see("No payments were taken in this time.")
+    app.click("Later")
+    app.see("Profit $130.00")
+
+
 def test_profile_and_logo(app, tmp_path):
     picture = tmp_path / "logo.png"
     picture.write_bytes(red_picture(200, 100))

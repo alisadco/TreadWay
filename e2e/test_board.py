@@ -41,7 +41,7 @@ def test_an_unpaid_ticket_cannot_go_to_invoice(board):
 
 
 def test_add_a_column(board):
-    board.click("☰+ Add column")
+    board.click("+ Add column")
     board.fill("Column name", "working")
     board.click("Add column")
     board.see("You already have a column with that name.")
@@ -66,9 +66,9 @@ def test_reorder_and_delete_columns(board):
     board.click("Delete", nth=0)
     board.answer("Delete the empty “Waiting” column?")
     board.not_see("Waiting")
-    board.close()
+    board.open("Workflow")
     board.column("Working")
-    assert "Waiting" not in board.window().text
+    assert "Waiting" not in board.words()
 
 
 def test_search_and_tags(board):

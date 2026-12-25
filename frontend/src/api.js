@@ -118,6 +118,9 @@ export function ticketApi(shopId) {
     inventory: () => read('/inventory'),
     saveItem: (item) => send('/inventory', item),
     deleteItem: (id) => send(`/inventory/${id}/delete`),
+    revenue: (by, end) => read(`/reports/revenue?${new URLSearchParams({
+      by, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(end && { end }),
+    })}`),
     services: () => read('/services'),
     saveServices: (services) => send('/services', { services }),
     messages: (customerId) => read(`/customers/${customerId}/messages`),

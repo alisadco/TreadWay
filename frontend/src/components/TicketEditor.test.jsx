@@ -29,6 +29,7 @@ describe('services', () => {
     await until(() => expect(saves()).toHaveLength(1))
     expect(lastSave()).toMatchObject({ customerId: 7, vehicleId: 3, odoIn: null })
     expect(lastSave().services.map((s) => [s.name, s.price])).toEqual([['Rotate', 20], ['Four tires', 400]])
+    expect(await screen.findByText('All changes saved')).toBeTruthy()
   })
 
   it('won’t add more parts than are in stock', async () => {
@@ -186,7 +187,7 @@ describe('customer and vehicle', () => {
     expect(topWindow().getByLabelText('Phone number').value).toBe('3135550199')
     type('First', 'Ann', topWindow())
     click('+ Add car', topWindow())
-    await until(() => expect(topWindow().getByText('Car')).toBeTruthy())
+    await until(() => expect(topWindow().getByText('Vehicle details')).toBeTruthy())
     for (const [label, value] of [['Year', '2019'], ['Make', 'Honda'], ['Model', 'Fit'], ['Odometer in', '10']]) type(label, value, topWindow())
     click('Close', topWindow())
     await until(() => expect(lastSave()).toMatchObject({ customerId: 7, vehicleId: 3, odoIn: 10 }))
@@ -196,7 +197,7 @@ describe('customer and vehicle', () => {
     await openTicket()
     fireEvent.click(screen.getAllByText('Edit')[0])
     click('Red 2019 Honda Fit (ABC123)', topWindow())
-    await until(() => expect(topWindow().getByText('Car')).toBeTruthy())
+    await until(() => expect(topWindow().getByText('Vehicle details')).toBeTruthy())
     click('Close', topWindow())
     fireEvent.click(screen.getAllByText('Edit')[1])
     expect(topWindow().getByLabelText('Make').value).toBe('Honda')
@@ -284,11 +285,11 @@ describe('the rest of the ticket', () => {
   it('opens messages only when there is a customer', async () => {
     server.replies['GET /customers/7/messages'] = { messages: [], consent: true, configured: true, warning: '' }
     await openTicket()
-    click('Send')
+    click('Message')
     expect(await screen.findByText('No messages yet.')).toBeTruthy()
     click('Close', topWindow())
     fireEvent.click(screen.getAllByText('Clear')[0])
-    click('Send')
+    click('Message')
     expect(screen.getAllByText('Add a customer before sending a message.')).not.toHaveLength(0)
   })
 

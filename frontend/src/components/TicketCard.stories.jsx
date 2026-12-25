@@ -5,8 +5,6 @@ export default {
   component: TicketCard,
   args: {
     id: 101,
-    status: 'Estimate',
-    color: '#6b7280',
     car: '2019 Honda Civic EX',
     customerName: 'Sam Carter',
     phone: '313-555-0142',
@@ -16,8 +14,8 @@ export default {
 }
 
 export const Estimate = {}
-export const InProgress = { args: { status: 'In progress', color: '#f5c400' } }
-export const Done = { args: { status: 'Done', color: '#15803d' } }
+export const Deposit = { args: { paid: 40, plate: 'MI ABC123' } }
+export const Paid = { args: { paid: 120, tags: [{ name: 'Rush', color: '#c81e1e' }] } }
 export const LongText = {
   args: {
     car: '2022 Chevrolet Silverado 2500 HD High Country',

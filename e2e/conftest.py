@@ -68,6 +68,10 @@ class App:
         dialogs = self.driver.find_elements(By.CSS_SELECTOR, "dialog[open]")
         return dialogs[-1] if dialogs else self.driver.find_element(By.TAG_NAME, "body")
 
+    def words(self):
+        """Everything on screen as one line, however it is laid out."""
+        return " ".join(self.window().text.split())
+
     def _shown(self, xpath):
         return [e for e in self.window().find_elements(By.XPATH, "." + xpath) if e.is_displayed()]
 
@@ -115,10 +119,10 @@ class App:
 
     def see(self, *texts):
         for text in texts:
-            self.until(lambda: text in self.window().text, f"could not see: {text}")
+            self.until(lambda: text in self.words(), f"could not see: {text}")
 
     def not_see(self, text):
-        self.until(lambda: text not in self.window().text, f"still there: {text}")
+        self.until(lambda: text not in self.words(), f"still there: {text}")
 
     def answer(self, words, yes=True):
         """Checks what a pop-up question says, then answers it."""
@@ -147,10 +151,10 @@ class App:
     # the board
 
     def column(self, name):
-        return self.find(f'//section[h2[starts-with(., "{name} (")]]')
+        return self.find(f'//section[@aria-label="{name}"]')
 
     def cards(self, column):
-        return [c.text.split(" ")[0] for c in self.column(column).find_elements(By.CSS_SELECTOR, ".ticket header span:first-child")]
+        return [c.text.split(" ")[0] for c in self.column(column).find_elements(By.CSS_SELECTOR, ".ticket header > span:first-child")]
 
     def card(self, ticket):
         return self.find(f'//div[@draggable="true"][.//header/span[1][starts-with(., "#{ticket}")]]')

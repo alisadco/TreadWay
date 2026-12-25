@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import Window from './Window'
+import Window, { WindowHead } from './Window'
 import { CustomerSearch, Field } from './fields'
 import VinScanner from './VinScanner'
 import { cleanVin, decodeVin } from './vin'
@@ -75,50 +75,60 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
 
   return (
     <Window onClose={finish}>
-      <div className="new-ticket">
-        <h2>Car</h2>
-        {field('Year', 'year', { type: 'number' })}
-        <fieldset>
-          <legend>Color: {form.color || 'none'}</legend>
-          {COLORS.map(([name, hex]) => (
-            <button type="button" key={name} className="dot" title={name} aria-label={name}
-              aria-pressed={form.color === name} style={{ background: hex }}
-              onClick={() => setForm({ ...form, color: name })} />
-          ))}
-        </fieldset>
-        <div className="row">{field('Make', 'make', { maxLength: 60 })}{field('Model', 'model', { maxLength: 60 })}</div>
-        <div className="row">
-          {field('VIN', 'vin', { maxLength: 17 })}
-          <button type="button" onClick={() => setScanning(!scanning)}>{scanning ? 'Stop' : 'Scan'}</button>
-          <button type="button" disabled={looking || !form.vin} onClick={() => lookUp(form.vin)}>
-            {looking ? 'Looking up…' : 'Decode'}
-          </button>
-        </div>
-        {scanning && <VinScanner onScan={lookUp} />}
-        {field('Trim', 'trim', { maxLength: 100 })}
-        <div className="row">{field('License plate', 'plate', { maxLength: 10 })}{field('Plate state', 'plateState', { maxLength: 2 })}</div>
-        <div className="row">
-          <Field label="Odometer in" type="number" min="0" value={odoIn} set={setOdoIn} {...shown.field('odoIn')} />
-          <Field label="Odometer out" type="number" min="0" value={odoOut} set={setOdoOut} {...shown.field('odoOut')} />
-        </div>
+      <WindowHead onClose={finish}><h2>Vehicle details</h2></WindowHead>
+      <div className="window-body stack">
+        <section className="box">
+          <div className="row">
+            {field('VIN', 'vin', { maxLength: 17, placeholder: 'Scan or type it to fill in the vehicle' })}
+            <button type="button" onClick={() => setScanning(!scanning)}>{scanning ? 'Stop' : 'Scan'}</button>
+            <button type="button" disabled={looking || !form.vin} onClick={() => lookUp(form.vin)}>
+              {looking ? 'Looking up…' : 'Decode'}
+            </button>
+          </div>
+          {scanning && <VinScanner onScan={lookUp} />}
+          <div className="row">
+            {field('Year', 'year', { type: 'number' })}
+            {field('Make', 'make', { maxLength: 60 })}
+            {field('Model', 'model', { maxLength: 60 })}
+          </div>
+          <div className="row">
+            {field('Trim', 'trim', { maxLength: 100 })}
+            {field('License plate', 'plate', { maxLength: 10 })}
+            {field('Plate state', 'plateState', { maxLength: 2 })}
+          </div>
+          <div className="row">
+            <Field label="Odometer in" type="number" min="0" value={odoIn} set={setOdoIn} {...shown.field('odoIn')} />
+            <Field label="Odometer out" type="number" min="0" value={odoOut} set={setOdoOut} {...shown.field('odoOut')} />
+          </div>
+          <fieldset>
+            <legend>Color: {form.color || 'none'}</legend>
+            <div className="swatches">
+              {COLORS.map(([name, hex]) => (
+                <button type="button" key={name} className="dot" title={name} aria-label={name}
+                  aria-pressed={form.color === name} style={{ background: hex }}
+                  onClick={() => setForm({ ...form, color: name })} />
+              ))}
+            </div>
+          </fieldset>
+        </section>
 
-        <fieldset>
-          <legend>Owner</legend>
+        <section className="box">
+          <h3>Owner</h3>
           {owner
-            ? <strong>{owner.name}, {owner.phone}</strong>
+            ? <div className="summary"><strong>{owner.name}</strong><span>{owner.phone}</span></div>
             : <CustomerSearch api={api} onPick={onPickOwner} onNew={onNewOwner} />}
-        </fieldset>
-        <fieldset>
-          <legend>History</legend>
+        </section>
+        <section className="box">
+          <h3>History</h3>
           {history.length === 0 && <span>No visits yet.</span>}
           {history.map((r) => (
-            <p key={r.id}>#{r.id}, {r.date}: {r.service || 'No service'}, ${r.price}
+            <p className="list-row" key={r.id}>#{r.id}, {r.date}: {r.service || 'No service'}, ${r.price}
               {r.odoIn != null && `, odo ${r.odoIn}`}</p>
           ))}
-        </fieldset>
+        </section>
 
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button type="button" onClick={finish}>Close</button>
+        {error && <p role="alert">{error}</p>}
+        <div className="window-foot"><button className="btn-primary" type="button" onClick={finish}>Done</button></div>
       </div>
     </Window>
   )

@@ -32,6 +32,7 @@ public class TicketPayment {
     }
 
     public Long getId() { return id; }
+    public Ticket getTicket() { return ticket; }
     public String getMethod() { return method; }
     public BigDecimal getAmount() { return amount; }
     public Instant getCreatedAt() { return createdAt; }

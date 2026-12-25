@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import App from './App'
 import { printHtml } from './components/printHtml'
-import { click, server, topWindow, type, until, startFakeServer } from './test/fakeServer'
+import { click, server, type, until, startFakeServer } from './test/fakeServer'
 
 startFakeServer()
 
@@ -62,12 +62,22 @@ it('joins a shop with a code', async () => {
 
 it('opens each panel', async () => {
   await signedIn()
-  for (const [name, content] of [['Inventory', 'Print reorder report'], ['Services', 'New service'], ['Account settings', 'Log out']]) {
+  for (const [name, content] of [['Inventory', 'Print reorder report'], ['Services', 'New service'], ['Reports', 'Revenue and profit'], ['Account settings', 'Log out']]) {
     click(new RegExp(name))
-    expect(await topWindow().findByText(content)).toBeTruthy()
-    click('Close', topWindow())
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(await screen.findByText(content)).toBeTruthy()
+    expect(screen.getByRole('heading', { name })).toBeTruthy()
+    expect(screen.queryByText('+ New ticket')).toBeNull()
   }
+  click('Workflow')
+  expect(await screen.findByText('+ New ticket')).toBeTruthy()
+})
+
+it('opens the page in the address, and follows the back button', async () => {
+  window.location.hash = 'account-settings'
+  render(<App />)
+  expect(await screen.findByText('Log out')).toBeTruthy()
+  window.location.hash = 'inventory'
+  expect(await screen.findByText('Print reorder report')).toBeTruthy()
 })
 
 it('switches, adds and leaves shops', async () => {
@@ -81,7 +91,7 @@ it('switches, adds and leaves shops', async () => {
   click('Leave shop')
   await until(() => expect(server.sent('/leave')).toHaveLength(1))
   expect(confirm.mock.calls[0][0]).toContain('ABCD2345')
-  await until(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(await screen.findByText('+ New ticket')).toBeTruthy()
 
   click(/Shops/)
   confirm.mockReturnValue(false)
@@ -94,12 +104,14 @@ it('switches, adds and leaves shops', async () => {
 
 it('shows a changed column on the board', async () => {
   server.replies['GET /board'].columns.push({ id: 'b', name: 'Waiting' })
+  server.replies['POST /board'] = (board) => { server.replies['GET /board'] = board }
   await signedIn()
   click(/Shops/)
   fireEvent.click(await screen.findByLabelText('Move Waiting up'))
-  const loads = () => server.requests.filter((r) => r.method === 'GET' && r.path === '/board').length
-  const before = loads()
-  await until(() => expect(loads()).toBeGreaterThan(before))
+  await until(() => expect(server.sent('/board')).toHaveLength(1))
+  click('Workflow')
+  const columns = () => screen.getAllByRole('region').map((c) => c.getAttribute('aria-label'))
+  await until(() => expect(columns()).toEqual(['Estimate', 'Waiting', 'Working', 'Invoice']))
 })
 
 it('remembers the font size and logs out', async () => {

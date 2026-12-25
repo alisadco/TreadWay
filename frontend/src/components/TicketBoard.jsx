@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import TicketCard from './TicketCard'
+import { money } from './money'
 import { columnProblem } from './validate'
-import './TicketBoard.css'
 
 const COLORS = ['#6b7280', '#1d4ed8', '#f5c400', '#15803d', '#b42318', '#7e22ce']
 const ESTIMATE = { id: 'estimate', name: 'Estimate' }
@@ -18,6 +18,7 @@ export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns =
   const [limits, setLimits] = useState({})
   // the order of this list is the order of the cards
   const [layout, setLayout] = useState(initialPlacements)
+  const [over, setOver] = useState(null) // the column a card is being dragged across
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -73,6 +74,7 @@ export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns =
   }
 
   function dropOnCard(e, column, inColumn, index) {
+    setOver(null)
     e.preventDefault()
     e.stopPropagation()
     const id = Number(e.dataTransfer.getData('text/plain'))
@@ -85,22 +87,6 @@ export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns =
   }
 
   return (
-    <>
-    <div className="board-tools">
-      {adding ? (
-        <form className="board-add" onSubmit={addColumn}>
-          <label>
-            Column name
-            <input autoFocus value={name} maxLength={30} onChange={(e) => setName(e.target.value)} />
-          </label>
-          {error && <p role="alert">{error}</p>}
-          <button className="btn-primary" type="submit">Add column</button>
-          <button type="button" onClick={close}>Cancel</button>
-        </form>
-      ) : (
-        <button className="board-add-button" onClick={() => setAdding(true)}>☰+ Add column</button>
-      )}
-    </div>
     <div className="board">
       {columns.map((column, index) => {
         const inColumn = ordered.filter((t) => columnOf(t) === column.id && matches(t))
@@ -108,15 +94,23 @@ export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns =
         return (
           <section
             key={column.id}
-            className="board-column"
-            onDragOver={(e) => e.preventDefault()}
+            aria-label={column.name}
+            className={over === column.id ? 'board-column over' : 'board-column'}
+            style={{ '--status': COLORS[index % COLORS.length] }}
+            onDragOver={(e) => { e.preventDefault(); setOver(column.id) }}
+            onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setOver(null)}
             onDrop={(e) => {
               e.preventDefault()
+              setOver(null)
               const id = Number(e.dataTransfer.getData('text/plain'))
               if (id) move(id, column.id)
             }}
           >
-            <h2>{column.name} ({inColumn.length})</h2>
+            <header>
+              <h2>{column.name}</h2>
+              <span className="count">{inColumn.length}</span>
+              <small>{money(inColumn.reduce((sum, t) => sum + Number(t.price || 0), 0))}</small>
+            </header>
             <div
               className="board-list"
               onScroll={(e) => {
@@ -127,18 +121,35 @@ export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns =
                 }
               }}
             >
-            {inColumn.slice(0, limit).map((ticket, i) => (
-              <div key={ticket.id} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen?.(ticket)} onDrop={(e) => dropOnCard(e, column, inColumn, i)} onClick={(e) => !e.target.closest('a, button, label') && onOpen?.(ticket)} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', ticket.id)}>
-                <TicketCard {...ticket} status={column.name} color={COLORS[index % COLORS.length]}
-                  onTags={onTags && ((tags) => onTags(ticket.id, tags))} />
-              </div>
-            ))}
+              {inColumn.slice(0, limit).map((ticket, i) => (
+                <div key={ticket.id} tabIndex={0} draggable
+                  onKeyDown={(e) => e.key === 'Enter' && onOpen?.(ticket)}
+                  onClick={(e) => !e.target.closest('a, button, label') && onOpen?.(ticket)}
+                  onDragStart={(e) => e.dataTransfer.setData('text/plain', ticket.id)}
+                  onDragEnd={() => setOver(null)}
+                  onDrop={(e) => dropOnCard(e, column, inColumn, i)}>
+                  <TicketCard {...ticket} onTags={onTags && ((tags) => onTags(ticket.id, tags))} />
+                </div>
+              ))}
             </div>
           </section>
         )
       })}
-
+      {adding ? (
+        <form className="board-add box" onSubmit={addColumn}>
+          <label>
+            Column name
+            <input autoFocus value={name} maxLength={30} onChange={(e) => setName(e.target.value)} />
+          </label>
+          {error && <p role="alert">{error}</p>}
+          <div className="bar">
+            <button className="btn-primary" type="submit">Add column</button>
+            <button type="button" onClick={close}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <button className="board-add" onClick={() => setAdding(true)}>+ Add column</button>
+      )}
     </div>
-    </>
   )
 }

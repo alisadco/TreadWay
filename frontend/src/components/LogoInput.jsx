@@ -20,7 +20,7 @@ export default function LogoInput({ logo, onChange }) {
   return (
     <>
       <label>Logo (640 × 640) <input type="file" accept="image/*" onChange={pick} /></label>
-      {logo && <img src={logo} alt="Shop logo" width="96" height="96" />}
+      {logo && <img className="logo" src={logo} alt="Shop logo" width="96" height="96" />}
     </>
   )
 }

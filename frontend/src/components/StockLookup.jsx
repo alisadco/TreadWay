@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from './Icon'
 import findStock from './findStock'
 
 const AMOUNTS = [1, 4] // one part, or a set of tires
@@ -12,8 +13,11 @@ export default function StockLookup({ stock, onAdd }) {
 
   return (
     <div className="stock-lookup">
-      <input type="search" aria-label="Look up stock" placeholder="Look up stock by name or tire size, such as 2256517"
-        maxLength={100} autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="search">
+        <Icon name="search" size={18} />
+        <input type="search" aria-label="Look up stock" placeholder="Look up stock by name or tire size, such as 2256517"
+          maxLength={100} autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
       {query.trim() && (
         <ul>
           {found.map((part) => (
@@ -22,7 +26,7 @@ export default function StockLookup({ stock, onAdd }) {
               <strong>${Number(part.price).toFixed(2)}</strong>
               <span>{part.quantity > 0 ? `${part.quantity} in stock` : 'out of stock'}</span>
               {AMOUNTS.map((qty) => (
-                <button key={qty} type="button" aria-label={`Add ${qty} ${part.name}`} disabled={part.quantity < qty}
+                <button className="btn-small" key={qty} type="button" aria-label={`Add ${qty} ${part.name}`} disabled={part.quantity < qty}
                   onClick={() => { setQuery(''); onAdd(part, qty) }}>Add {qty}</button>
               ))}
             </li>

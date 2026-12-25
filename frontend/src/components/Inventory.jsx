@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import Icon from './Icon'
 import { ticketApi } from '../api'
 import printReorder, { toReorder } from './printReorder'
 import findStock from './findStock'
 import { firstError, stockErrors, trimmed } from './validate'
-import './Shop.css'
 
 const FIELDS = [['name', 'Item name'], ['cost', 'Cost'], ['price', 'Sell price'], ['quantity', 'Stock'], ['minQty', 'Min'], ['maxQty', 'Max']]
 const EMPTY = { name: '', cost: '', price: '', quantity: '', minQty: '', maxQty: '' }
@@ -70,7 +70,7 @@ export default function Inventory({ shopId }) {
             : { type: 'number', step: 'any', min: key === 'quantity' ? undefined : 0 })}
           onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
       ))}
-      <button type="button" onMouseDown={(e) => e.preventDefault()}
+      <button className="btn-small" type="button" onMouseDown={(e) => e.preventDefault()}
         onClick={() => { skip.current = true; setForm(null); setError('') }}>Cancel</button>
     </form>
   )
@@ -78,15 +78,18 @@ export default function Inventory({ shopId }) {
   const shown = findStock(rows, query)
 
   return (
-    <div className="inventory">
+    <div className="stack">
       <div className="bar">
-        <input type="search" aria-label="Search inventory" placeholder="Name or tire size" maxLength={100} value={query}
-          onChange={(e) => setQuery(e.target.value)} />
-        <button className="btn-primary" type="button" onClick={() => open({ ...EMPTY })}>New item</button>
+        <div className="search grow">
+          <Icon name="search" size={18} />
+          <input type="search" aria-label="Search inventory" placeholder="Name or tire size" maxLength={100} value={query}
+            onChange={(e) => setQuery(e.target.value)} />
+        </div>
         <button type="button" onClick={report}>Print reorder report</button>
+        <button className="btn-primary" type="button" onClick={() => open({ ...EMPTY })}>New item</button>
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="service-card stock-list">
+      <div className="box stock-list">
         <div className="stock-row">{FIELDS.map(([key, label]) => <strong key={key}>{label}</strong>)}</div>
         {form && !form.id && editor()}
         {shown.map((r) => (form?.id === r.id ? editor() : (
@@ -94,14 +97,16 @@ export default function Inventory({ shopId }) {
             <span>{r.name}</span>
             <span>${Number(r.cost).toFixed(2)}</span>
             <span>${Number(r.price).toFixed(2)}</span>
-            <span className={Number(r.quantity) < Number(r.minQty) ? 'low' : ''}>{r.quantity}</span>
+            <span className={Number(r.quantity) < Number(r.minQty) ? 'badge low' : ''}>{r.quantity}</span>
             <span>{r.minQty}</span>
             <span>{r.maxQty}</span>
-            <button type="button" onClick={() => open(r)}>Edit</button>
-            <button className="btn-danger" type="button" onClick={() => window.confirm(`Delete ${r.name}?`) && run(api.deleteItem(r.id))}>Delete</button>
+            <span className="actions">
+              <button className="btn-small" type="button" onClick={() => open(r)}>Edit</button>
+              <button className="btn-small btn-danger" type="button" onClick={() => window.confirm(`Delete ${r.name}?`) && run(api.deleteItem(r.id))}>Delete</button>
+            </span>
           </div>
         )))}
-        {shown.length === 0 && <p>{rows.length ? 'No items match.' : 'No items yet.'}</p>}
+        {shown.length === 0 && <p className="empty">{rows.length ? 'No items match.' : 'No items yet.'}</p>}
       </div>
     </div>
   )

@@ -3,7 +3,6 @@ import LogoInput from './LogoInput'
 import { Field } from './fields'
 import useErrors from './useErrors'
 import { firstError, joinErrors, shopErrors, trimmed } from './validate'
-import './ShopSetup.css'
 
 export default function ShopSetup({ error = '', busy = false, onCreate, onJoin }) {
   const [shop, setShop] = useState({ name: '', phone: '', address: '' })
@@ -32,8 +31,8 @@ export default function ShopSetup({ error = '', busy = false, onCreate, onJoin }
 
   return (
     <div className="shop-setup">
-      {error && <p className="shop-error" role="alert">{error}</p>}
-      <form noValidate onSubmit={create}>
+      {error && <p role="alert">{error}</p>}
+      <form className="box" noValidate onSubmit={create}>
         <h2>Create a shop</h2>
         {field('Shop name', 'name', { maxLength: 120 })}
         {field('Phone (optional)', 'phone', { type: 'tel', maxLength: 30 })}
@@ -41,7 +40,7 @@ export default function ShopSetup({ error = '', busy = false, onCreate, onJoin }
         <LogoInput logo={logo} onChange={setLogo} />
         <button className="btn-primary" disabled={busy}>Create shop</button>
       </form>
-      <form noValidate onSubmit={join}>
+      <form className="box" noValidate onSubmit={join}>
         <h2>Join a shop</h2>
         <Field label="Join code from your shop" maxLength={8} value={code} set={(v) => setCode(v.toUpperCase())}
           {...shownCode.field('code')} />

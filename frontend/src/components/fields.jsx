@@ -38,7 +38,7 @@ export function SearchField({ label, placeholder, search, preset = [], newLabel,
       <Field label={label} placeholder={placeholder} autoComplete="off" maxLength={100} value={text}
         set={(v) => { setText(v); setOpen(true) }} onFocus={() => setOpen(true)} />
       {open && (
-        <div className="dropdown menu" onMouseDown={(e) => e.preventDefault()}>
+        <div className="menu" onMouseDown={(e) => e.preventDefault()}>
           {options.map((o) => (
             <button type="button" key={o.key} onClick={() => { setOpen(false); setText(''); o.pick() }}>{o.label}</button>
           ))}
