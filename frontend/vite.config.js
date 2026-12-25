@@ -10,6 +10,11 @@ export default defineConfig({
   plugins: [react()],
   server: { proxy: { '/api': 'http://localhost:8080' } },
   test: {
+    coverage: {
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/stories/**', 'src/test/**', 'src/main.jsx', '**/*.stories.*', '**/*.test.*'],
+      reporter: ['text', 'html'],
+    },
     projects: [
       { extends: true, test: { name: 'unit', environment: 'jsdom', include: ['src/**/*.test.{js,jsx}'] } },
       {
