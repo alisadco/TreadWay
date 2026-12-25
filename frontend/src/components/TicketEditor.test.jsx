@@ -40,6 +40,29 @@ describe('services', () => {
     expect(total()).toBe('Grand total: $20.00')
   })
 
+  it('looks up a tire size and adds a set of four', async () => {
+    server.replies['GET /inventory'] = [
+      { ...tire, id: 6, name: 'Budget 225/65R17', quantity: 0 },
+      { ...tire, id: 7, name: 'Value 225/65R17', quantity: 2 },
+      { ...tire, id: 8, name: 'Defender 225/65R17', price: 150, quantity: 6 },
+    ]
+    await openTicket()
+    type('Look up stock', 'zzz')
+    expect(screen.getByText('No items match.')).toBeTruthy()
+    type('Look up stock', '2256517')
+    await screen.findByText('6 in stock')
+    expect(screen.getAllByText(/225\/65R17$/).map((e) => e.textContent)).toEqual(['Value 225/65R17', 'Defender 225/65R17', 'Budget 225/65R17'])
+    const button = (name) => screen.getByRole('button', { name })
+    expect(button('Add 1 Budget 225/65R17').disabled).toBe(true)
+    expect(button('Add 1 Value 225/65R17').disabled).toBe(false)
+    expect(button('Add 4 Value 225/65R17').disabled).toBe(true)
+    click('Add 4 Defender 225/65R17')
+    expect(screen.getByLabelText('Look up stock').value).toBe('')
+    expect(total()).toBe('Grand total: $620.00')
+    await until(() => expect(lastSave()?.services[1]).toMatchObject({ name: 'Defender 225/65R17', price: 600 }))
+    expect(JSON.parse(lastSave().services[1].items)).toEqual([{ kind: 'part', inventoryId: 8, name: 'Defender 225/65R17', qty: 4, price: 150 }])
+  })
+
   it('stops at 30 services', async () => {
     server.replies['GET /tickets/1/services'] = Array(30).fill(rotate)
     await openTicket()

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sum } from './Items'
 import lineMath from './lineMath'
 import { cleanVin, decodeVin } from './vin'
+import findStock from './findStock'
 import { toReorder } from './printReorder'
 import { escape } from './printHtml'
 
@@ -24,6 +25,17 @@ describe('money', () => {
   it('keeps the billed tax rate on an invoiced ticket', () => {
     expect(lineMath({ price: 100, extra: { rate: 4 } }, [], shop, true).tax).toBe(4)
   })
+})
+
+describe('finding stock', () => {
+  const names = ['Michelin Defender 225/65R17 102H', 'Generic 225 65 17', 'P225/65R17 all season', 'Sport 225/45ZR17', 'Truck 245/70R19.5', 'Mud 33x12.50R20', 'Wiper blade 22 in']
+  const find = (query) => findStock(names.map((name) => ({ name })), query).map((i) => names.indexOf(i.name))
+  it.each(['2256517', '225/65R17', '225 65 17', '225/65/17', '225-65-17', '22565r17', 'P225/65 R17', '225/65zr17', '225/65', '225/65R', '225/65R1', '225 6'])(
+    'finds every way of writing the size with %s', (query) => expect(find(query)).toEqual([0, 1, 2]))
+  it.each([
+    ['', [0, 1, 2, 3, 4, 5, 6]], ['225/', [0, 1, 2, 3]], ['2254517', [3]], ['24570195', []], ['2457019.5', [4]], ['33x12.50', [5]],
+    ['2256517 michelin', [0]], ['defender 225/65r17', [0]], ['225/65 all season', [2]], ['225/65R17 102h', [0]], ['BLADE wiper', [6]], ['2256518', []],
+  ])('finds the right items for "%s"', (query, expected) => expect(find(query)).toEqual(expected))
 })
 
 describe('VIN', () => {

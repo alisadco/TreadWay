@@ -42,6 +42,21 @@ def test_inventory(app):
     app.see("No items yet.")
 
 
+def test_look_up_a_tire_size_on_a_ticket(app):
+    app.new_item(name="Defender 225/65R17", price=150, quantity=6)
+    app.new_item(name="Sport 225/45R17", price=120)
+    ticket = app.new_ticket()
+    app.reload()
+    app.open_ticket(ticket)
+    app.fill("Look up stock", "2256517")
+    app.see("$150.00", "6 in stock")
+    app.not_see("Sport 225/45R17")
+    app.click("Add 4 Defender 225/65R17")
+    app.see("Grand total: $600.00")
+    app.until(lambda: {i["name"]: i["quantity"] for i in app.get("/inventory")}
+              == {"Defender 225/65R17": 2, "Sport 225/45R17": 10}, "the tires did not leave stock")
+
+
 def test_services(app):
     app.post("/services", {"services": []})
     app.new_item(price=100)

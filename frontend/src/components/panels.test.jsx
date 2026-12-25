@@ -72,6 +72,14 @@ describe('inventory', () => {
     expect(await screen.findByText('No items yet.')).toBeTruthy()
   })
 
+  it('finds a tire size typed without punctuation', async () => {
+    server.replies['GET /inventory'] = [tire, { ...tire, id: 6, name: 'Defender 225/65R17' }]
+    await open()
+    type('Search inventory', '2256517')
+    expect(screen.getByText('Defender 225/65R17')).toBeTruthy()
+    expect(screen.queryByText('Tire')).toBeNull()
+  })
+
   it('prints what to reorder', async () => {
     await open()
     click('Print reorder report')

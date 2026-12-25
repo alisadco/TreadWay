@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ticketApi } from '../api'
 import printReorder, { toReorder } from './printReorder'
+import findStock from './findStock'
 import { firstError, stockErrors, trimmed } from './validate'
 import './Shop.css'
 
@@ -74,12 +75,12 @@ export default function Inventory({ shopId }) {
     </form>
   )
 
-  const shown = rows.filter((r) => r.name.toLowerCase().includes(query.toLowerCase().trim()))
+  const shown = findStock(rows, query)
 
   return (
     <div className="inventory">
       <div className="bar">
-        <input type="search" aria-label="Search inventory" placeholder="Search" maxLength={100} value={query}
+        <input type="search" aria-label="Search inventory" placeholder="Name or tire size" maxLength={100} value={query}
           onChange={(e) => setQuery(e.target.value)} />
         <button className="btn-primary" type="button" onClick={() => open({ ...EMPTY })}>New item</button>
         <button type="button" onClick={report}>Print reorder report</button>

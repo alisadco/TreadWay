@@ -8,6 +8,7 @@ import useAutosave from './useAutosave'
 import lineMath, { cleanItems } from './lineMath'
 import printReceipt from './printReceipt'
 import Window from './Window'
+import StockLookup from './StockLookup'
 import Items, { cents, sum } from './Items'
 import { MAX_TICKET_SERVICES, firstError, serviceErrors } from './validate'
 import './Shop.css'
@@ -108,6 +109,11 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
     const used = partsUsed(service.items)
     setStock(stock.map((s) => ({ ...s, quantity: s.quantity - (used.get(s.id) ?? 0) })))
     setLines([...lines, { ...service }])
+  }
+
+  function addPart(part, qty) {
+    const items = [{ kind: 'part', inventoryId: part.id, name: part.name, qty, price: part.price }]
+    addService({ name: part.name, items, price: sum(items) })
   }
 
   // fill in a car automatically only when the customer has exactly one
@@ -238,6 +244,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
           setOpenLines([...openLines, lines.length])
         }}>+ New service</button>
       </div>
+      <StockLookup stock={stock} onAdd={addPart} />
       {error && <p className="form-error" role="alert">{error}</p>}
       {lines.map((line, i) => {
         const open = openLines.includes(i)
