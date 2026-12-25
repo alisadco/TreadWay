@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: treadbay
+      POSTGRES_USER: treadbay
+      POSTGRES_PASSWORD: e2e-only
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "treadbay"]
+      interval: 5s
+      retries: 20
+  backend:
+    image: treadbay-backend:${TAG:-latest}
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/treadbay
+      SPRING_DATASOURCE_PASSWORD: e2e-only
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    image: treadbay-web:${TAG:-latest}
+    build: ./frontend
+    depends_on: [backend]
+  browser:
+    image: selenium/standalone-chromium:latest
+    shm_size: 2gb
+  e2e:
+    build: ./e2e
+    depends_on: [web, browser]
