@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import TicketBoard from './TicketBoard'
 import TicketEditor from './TicketEditor'
 import { getBoard, getTickets, saveBoard, ticketApi } from '../api'
@@ -15,6 +15,12 @@ export default function ShopBoard({ shopId, shopName, nav }) {
   const open = tickets.find((t) => t.id === openId)
   const refresh = async () => setTickets(await getTickets(shopId))
   const fail = (e) => setError(e.message)
+  const unsaved = useRef('') // why the open ticket can't be saved, if anything
+
+  function closeTicket() {
+    if (unsaved.current && !window.confirm(`${unsaved.current}\nClose without saving?`)) return
+    setOpenId(null)
+  }
 
   useEffect(() => {
     Promise.all([getBoard(shopId), getTickets(shopId)])
@@ -80,7 +86,7 @@ export default function ShopBoard({ shopId, shopName, nav }) {
       {error && <p role="alert">{error}</p>}
       <header className="topbar">
         <div className="topbar-left">
-          <input type="search" aria-label="Search tickets" placeholder="Search" value={query}
+          <input type="search" aria-label="Search tickets" placeholder="Search" maxLength={100} value={query}
             onChange={(e) => setQuery(e.target.value)} />
           <button className="btn-primary new-button" onClick={newTicket}>+ New ticket</button>
         </div>
@@ -88,12 +94,12 @@ export default function ShopBoard({ shopId, shopName, nav }) {
         {nav}
       </header>
       {open && (
-        <Window key={open.id} onClose={() => setOpenId(null)}>
+        <Window key={open.id} onClose={closeTicket}>
         <TicketEditor ticket={open} shopName={shopName}
           columns={[{ id: 'estimate', name: 'Estimate' }, ...board.columns, { id: 'invoice', name: 'Invoice' }]}
           columnId={board.placements.find((p) => p.ticketId === open.id)?.columnId ?? 'estimate'}
           onMove={(columnId) => moveTicket(open.id, columnId)} api={api} onDelete={remove} onChanged={refresh}
-          onClose={() => setOpenId(null)}
+          onProblem={(problem) => { unsaved.current = problem }} onClose={closeTicket}
 />
         </Window>
       )}

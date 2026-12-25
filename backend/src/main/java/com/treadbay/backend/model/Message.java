@@ -38,7 +38,6 @@ public class Message {
     }
 
     public Long getId() { return id; }
-    public String getPhone() { return phone; }
     public boolean isInbound() { return inbound; }
     public String getBody() { return body; }
     public String getSid() { return sid; }

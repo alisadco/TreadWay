@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ticketApi } from '../api'
 import Items, { sum } from './Items'
+import { cleanItems } from './lineMath'
+import { MAX_CATALOG, firstError, serviceErrors } from './validate'
 import './Shop.css'
 
 export default function Services({ shopId }) {
@@ -26,7 +28,9 @@ export default function Services({ shopId }) {
     saving.current = saving.current.then(async () => {
       if (latest.current !== next) return
       const named = next.filter((r) => r.name.trim())
-      await api.saveServices(named.map((r) => ({ name: r.name, items: JSON.stringify(r.items) })))
+      const problem = named.map((r) => firstError(serviceErrors(r))).find(Boolean)
+      if (problem) throw new Error(`Not saved yet. ${problem}`)
+      await api.saveServices(named.map((r) => ({ name: r.name, items: JSON.stringify(cleanItems(r.items)) })))
       setMessage(named.length < next.length ? 'A service without a name is not saved yet.' : 'Saved.')
     }).catch((e) => setMessage(e.message))
   }
@@ -38,9 +42,9 @@ export default function Services({ shopId }) {
   return (
     <div className="services">
       <div className="bar">
-        <input type="search" aria-label="Search service" placeholder="Search service" value={query}
+        <input type="search" aria-label="Search service" placeholder="Search service" maxLength={100} value={query}
           onChange={(e) => setQuery(e.target.value)} />
-        <button className="btn-primary" type="button" onClick={() => {
+        <button className="btn-primary" type="button" disabled={rows.length >= MAX_CATALOG} onClick={() => {
           setQuery('')
           change([{ key: Date.now(), name: '', items: [], open: true }, ...rows])
         }}>New service</button>
@@ -58,7 +62,7 @@ export default function Services({ shopId }) {
             {r.open && (
               <>
                 <Items items={r.items} stock={stock} onChange={(items) => edit(r.key, { items })} />
-                <button type="button" disabled={rows.length >= 200} onClick={() => {
+                <button type="button" disabled={rows.length >= MAX_CATALOG} onClick={() => {
                   // the copy goes right below, opened, ready to rename
                   const copy = { key: Date.now(), open: true, name: `${r.name.slice(0, 193)} (copy)`,
                     items: r.items.map((item) => ({ ...item })) }

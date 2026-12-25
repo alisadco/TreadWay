@@ -10,6 +10,12 @@ async function post(url, { body, json } = {}) {
   return fetch(url, { method: 'POST', headers, body: json ? JSON.stringify(json) : body })
 }
 
+// uses the server's own explanation when it gives one
+async function refusal(res, fallback) {
+  const body = await res.json().catch(() => null)
+  return new Error(body?.message || fallback)
+}
+
 export async function getMe() {
   const res = await fetch('/api/auth/me')
   if (res.status === 401) return null
@@ -26,8 +32,7 @@ export async function login({ email, password }) {
 export async function register(values) {
   const res = await post('/api/auth/register', { json: values })
   if (res.status === 409) throw new Error('That email already has an account. Log in instead.')
-  if (res.status === 400) throw new Error('Check your email, and use a password of 8 to 72 characters.')
-  if (!res.ok) throw new Error('Could not create the account. Check that the server is running.')
+  if (!res.ok) throw await refusal(res, 'Could not create the account. Check that the server is running.')
 }
 
 export async function logout() {
@@ -37,7 +42,7 @@ export async function logout() {
 
 export async function createShop({ name, phone, address, logo }) {
   const res = await post('/api/shops', { json: { name, phone } })
-  if (!res.ok) throw new Error('Could not create the shop. Check the name and try again.')
+  if (!res.ok) throw await refusal(res, 'Could not create the shop. Check the name and try again.')
   const { id } = await res.json()
   await ticketApi(id).saveProfile({ phone, address, logo })
 }
@@ -45,7 +50,7 @@ export async function createShop({ name, phone, address, logo }) {
 export async function joinShop(code) {
   const res = await post('/api/shops/join', { json: { code } })
   if (res.status === 404) throw new Error('No shop has that code. Check it and try again.')
-  if (!res.ok) throw new Error('Could not join the shop. Try again.')
+  if (!res.ok) throw await refusal(res, 'Could not join the shop. Try again.')
 }
 
 export async function selectShop(id) {
@@ -70,7 +75,7 @@ export async function getBoard(shopId) {
 export function saveBoard(shopId, board) {
   pendingSave = pendingSave.catch(() => {}).then(async () => {
     const res = await post(`/api/shops/${shopId}/board`, { json: board })
-    if (!res.ok) throw new Error('Your last board change was not saved.')
+    if (!res.ok) throw await refusal(res, 'Your last board change was not saved.')
   })
   return pendingSave
 }
@@ -91,7 +96,7 @@ export function ticketApi(shopId) {
   const base = `/api/shops/${shopId}`
   async function send(path, body) {
     const res = await post(base + path, { json: body })
-    if (!res.ok) throw new Error('Could not save. Check the fields and try again.')
+    if (!res.ok) throw await refusal(res, 'Could not save. Check the fields and try again.')
     return res.headers.get('content-type')?.includes('json') ? res.json() : null
   }
   async function read(path) {

@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
 import CustomerWindow from './CustomerWindow'
 import CarWindow from './CarWindow'
-import { CustomerSearch, Field, SearchField, describe } from './fields'
+import { CustomerSearch, Field, FieldError, SearchField, describe } from './fields'
 import Payments from './Payments'
 import Messages from './Messages'
 import useAutosave from './useAutosave'
-import lineMath from './lineMath'
+import lineMath, { cleanItems } from './lineMath'
 import printReceipt from './printReceipt'
 import Window from './Window'
 import Items, { cents, sum } from './Items'
+import { MAX_TICKET_SERVICES, firstError, serviceErrors } from './validate'
 import './Shop.css'
 import './NewTicketForm.css'
 
-export default function TicketEditor({ ticket, shopName, api, columns, columnId, onMove, onChanged, onDelete, onClose }) {
+export default function TicketEditor({ ticket, shopName, api, columns, columnId, onMove, onChanged, onProblem, onDelete, onClose }) {
   const [customer, setCustomer] = useState(null)
   const [catalog, setCatalog] = useState([])
   const [chat, setChat] = useState(false)
@@ -57,14 +58,17 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
   const named = (lines ?? []).filter((l) => l.name.trim())
   const maths = shop ? named.map((l) => calc(l)) : []
 
-  // open tickets pick up a changed tax rate
-  useEffect(() => {
-    if (!lines || !shop || column === 'invoice') return
-    if (lines.some((l) => l.saved !== undefined && calc(l).total !== Number(l.saved))) persist().catch(fail)
-  }, [!!lines && !!shop])
+  const errorsOf = (l) => serviceErrors({ ...l, items: itemsOf(l) })
+  const problem = named.map((l) => firstError(errorsOf(l))).find(Boolean) ?? ''
+  const nameless = (l) => !l.name.trim() && (itemsOf(l).length > 0 || Number(l.price) > 0)
+  // asks before closing when something on screen would be lost
+  const unsaved = problem || ((lines ?? []).some(nameless) ? 'A service without a name is not saved.' : '')
+  useEffect(() => { onProblem?.(unsaved) }, [unsaved])
+  useEffect(() => () => onProblem?.(''), [])
 
   // writes the ticket with any changes that haven't reached state yet
   async function persist(changes = {}) {
+    if (problem) throw new Error(`Not saved yet. ${problem}`)
     const next = { customer, vehicleId, odo, lines, tags, ...changes }
     const num = (v) => (v === '' ? null : Number(v))
     await api.saveTicket(ticket.id, {
@@ -74,9 +78,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
       odoOut: num(next.odo.odoOut),
       tags: next.tags,
       services: next.lines.filter((l) => l.name.trim()).map((l) => {
-        // a box being retyped is briefly empty, so save it as 0
-        const items = (typeof l.items === 'string' ? JSON.parse(l.items) : l.items ?? [])
-          .map((i) => ({ ...i, qty: Number(i.qty) || 0, price: Number(i.price) || 0 }))
+        const items = cleanItems(itemsOf(l))
         const math = calc(l, items)
         return { name: l.name, price: math.total, items: JSON.stringify(items), extra: JSON.stringify(math.extra) }
       }),
@@ -84,6 +86,12 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
     setStock(await api.inventory()) // saving moved parts in or out of stock
     await onChanged()
   }
+
+  // open tickets pick up a changed tax rate
+  useEffect(() => {
+    if (!lines || !shop || column === 'invoice') return
+    if (lines.some((l) => l.saved !== undefined && calc(l).total !== Number(l.saved))) persist().catch(fail)
+  }, [!!lines && !!shop])
 
   // how many of each inventory part a list of items uses
   const partsUsed = (items) => items.filter((i) => i.kind === 'part' && i.inventoryId)
@@ -93,6 +101,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
     .find(({ part, qty }) => part && (part.quantity <= 0 || part.quantity < qty))?.part
 
   function addService(service) {
+    if (lines.length >= MAX_TICKET_SERVICES) return setError(`A ticket can have at most ${MAX_TICKET_SERVICES} services.`)
     const short = shortOf(service)
     if (short) return setError(`Not enough ${short.name} in stock (${short.quantity} left).`)
     setError('')
@@ -224,7 +233,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
             </option>
           ))}
         </select>
-        <button className="btn-primary" type="button" onClick={() => {
+        <button className="btn-primary" type="button" disabled={lines.length >= MAX_TICKET_SERVICES} onClick={() => {
           setLines([...lines, { name: '', price: 0, items: [] }])
           setOpenLines([...openLines, lines.length])
         }}>+ New service</button>
@@ -234,12 +243,13 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
         const open = openLines.includes(i)
         const items = itemsOf(line)
         const math = calc(line)
+        const errors = errorsOf(line)
         const change = (changes) => setLine(i, 'extra', { ...math.extra, ...changes })
         return (
           <div key={i} className="service-card">
             <div className="bar">
-              <input aria-label="Service name" maxLength={200} value={line.name} onChange={(e) => setLine(i, 'name', e.target.value)} />
-              <input aria-label="Price" type="number" min="0" step="0.01" readOnly={items.length > 0}
+              <input aria-label="Service name" maxLength={200} value={line.name} aria-invalid={nameless(line) || errors.name ? true : undefined} onChange={(e) => setLine(i, 'name', e.target.value)} />
+              <input aria-label="Price" type="number" min="0" step="0.01" aria-invalid={errors.price ? true : undefined} readOnly={items.length > 0}
                 value={line.price} onChange={(e) => setLine(i, 'price', e.target.value)} />
               <button className="btn-icon" type="button" aria-label={open ? 'Collapse' : 'Expand'} aria-expanded={open}
                 onClick={() => setOpenLines(open ? openLines.filter((n) => n !== i) : [...openLines, i])}>{open ? '−' : '+'}</button>
@@ -248,6 +258,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
                 setOpenLines([])
               }}>×</button>
             </div>
+            <FieldError>{nameless(line) ? 'Name this service to save it.' : firstError(errors)}</FieldError>
             {math.adjust !== 0 && <small>{math.adjust < 0 ? 'Discount' : 'Surcharge'} ${Math.abs(math.adjust).toFixed(2)}, now ${math.net.toFixed(2)}</small>}
             {open && (
               <>
@@ -257,7 +268,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
                     <option value="discount">Discount</option>
                     <option value="surcharge">Surcharge</option>
                   </select>
-                  <input aria-label="Amount" type="number" min="0" step="any" placeholder="0" value={line.extra?.value || ''}
+                  <input aria-label="Amount" type="number" min="0" step="any" placeholder="0" aria-invalid={errors.extra ? true : undefined} value={line.extra?.value || ''}
                     onChange={(e) => change({ value: e.target.value })} />
                   <select aria-label="Dollars or percent" value={math.extra.percent ? '%' : '$'} onChange={(e) => change({ percent: e.target.value === '%' })}>
                     <option>$</option>

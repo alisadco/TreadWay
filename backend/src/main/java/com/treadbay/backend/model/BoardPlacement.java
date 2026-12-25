@@ -28,5 +28,4 @@ public class BoardPlacement {
 
     public Long getTicketId() { return key.ticketId(); }
     public String getColumnId() { return columnId; }
-    public int getPosition() { return position; }
 }

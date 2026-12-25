@@ -43,7 +43,6 @@ public class Vehicle {
     private Set<Customer> owners = new HashSet<>();
 
     public Long getId() { return id; }
-    public Shop getShop() { return shop; }
     public void setShop(Shop shop) { this.shop = shop; }
     public String getVin() { return vin; }
     public void setVin(String vin) { this.vin = vin; }

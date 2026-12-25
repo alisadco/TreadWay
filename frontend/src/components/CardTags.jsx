@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import TagPill from './TagPill'
 import { COLORS } from './TagEditor'
+import { FieldError } from './fields'
+import { tagProblem } from './validate'
 
 const stop = (e) => e.stopPropagation() // keeps clicks and keys here from opening the ticket
 
@@ -8,10 +10,13 @@ export default function CardTags({ tags, onSave }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [color, setColor] = useState(COLORS[0])
+  const [error, setError] = useState('')
 
   async function add(e) {
     e.preventDefault()
-    if (!name.trim() || tags.length >= 10) return
+    const problem = tagProblem(name, tags)
+    setError(problem)
+    if (problem) return
     if (await onSave([...tags, { name: name.trim(), color }])) {
       setName('')
       setOpen(false)
@@ -31,14 +36,16 @@ export default function CardTags({ tags, onSave }) {
           onClick={() => setOpen(!open)}>{open ? '−' : '+'}</button>
       )}
       {open && (
-        <form className="tag-form" onSubmit={add} draggable onDragStart={(e) => { e.preventDefault(); stop(e) }}>
+        <form className="tag-form" noValidate onSubmit={add} draggable onDragStart={(e) => { e.preventDefault(); stop(e) }}>
           <input autoFocus aria-label="Tag name" placeholder="Tag name" maxLength={30} value={name}
-            onChange={(e) => setName(e.target.value)} />
+            aria-invalid={error ? true : undefined}
+            onChange={(e) => { setName(e.target.value); setError('') }} />
           {COLORS.map((c) => (
             <button type="button" key={c} className="tag-dot" aria-label={`Color ${c}`} aria-pressed={color === c}
               style={{ background: c }} onClick={() => setColor(c)} />
           ))}
           <button type="submit">Add</button>
+          <FieldError>{error}</FieldError>
         </form>
       )}
     </div>

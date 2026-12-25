@@ -12,6 +12,10 @@ final class Errors {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }
 
+    static ResponseStatusException badRequest(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+
     static ResponseStatusException unauthorized() {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED);
     }
@@ -22,5 +26,9 @@ final class Errors {
 
     static ResponseStatusException conflict() {
         return new ResponseStatusException(HttpStatus.CONFLICT);
+    }
+
+    static ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 }

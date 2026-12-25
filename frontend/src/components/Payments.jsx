@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { paymentProblem } from './validate'
 
 export default function Payments({ api, ticketId, total, beforePay, onChange }) {
   const [payments, setPayments] = useState([])
@@ -31,11 +32,11 @@ export default function Payments({ api, ticketId, total, beforePay, onChange }) 
   }
 
   const record = () => {
-    const value = Number(amount)
-    if (!(value > 0 && value <= balance)) return setError(`Enter an amount up to $${balance.toFixed(2)}.`)
+    const problem = paymentProblem(amount, balance)
+    if (problem) return setError(problem)
     change(async () => {
       await beforePay() // the saved total must match what is on screen
-      await api.addPayment(ticketId, { method, amount: value })
+      await api.addPayment(ticketId, { method, amount: Number(amount) })
     })
   }
 

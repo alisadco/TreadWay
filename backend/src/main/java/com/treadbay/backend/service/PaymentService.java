@@ -39,7 +39,9 @@ public class PaymentService {
         access.requireMember(shopId, principal);
         // locking the ticket stops two people from paying the same balance
         Ticket ticket = tickets.findLockedByIdAndShopId(ticketId, shopId).orElseThrow(Errors::badRequest);
-        if (request.amount().compareTo(ticket.balance()) > 0) throw Errors.badRequest();
+        if (request.amount().compareTo(ticket.balance()) > 0) {
+            throw Errors.badRequest("The payment is more than what is still owed.");
+        }
         payments.save(new TicketPayment(ticket, request.method(), request.amount()));
     }
 

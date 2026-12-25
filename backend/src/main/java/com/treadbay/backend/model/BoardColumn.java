@@ -26,5 +26,4 @@ public class BoardColumn {
 
     public String getColumnId() { return key.columnId(); }
     public String getName() { return name; }
-    public int getPosition() { return position; }
 }

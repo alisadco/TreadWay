@@ -12,10 +12,12 @@ import com.treadbay.backend.model.CannedService;
 import com.treadbay.backend.model.Customer;
 import com.treadbay.backend.model.Message;
 import com.treadbay.backend.model.Shop;
+import com.treadbay.backend.model.User;
 import com.treadbay.backend.repository.CustomerRepository;
 import com.treadbay.backend.repository.InventoryRepository;
 import com.treadbay.backend.repository.MessageRepository;
 import com.treadbay.backend.repository.ShopRepository;
+import com.treadbay.backend.repository.UserRepository;
 import jakarta.validation.Validation;
 import java.math.BigDecimal;
 import java.security.Principal;
@@ -23,6 +25,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.client.RestClientException;
@@ -39,11 +44,20 @@ class ServicesTest {
     private final BigDecimal one = BigDecimal.ONE;
 
     private void customer(boolean consent) {
+        customer(consent, "313-555-0100");
+    }
+
+    private void customer(boolean consent, String phone) {
         Customer customer = new Customer();
-        customer.setPhone("313-555-0100");
+        customer.setPhone(phone);
         customer.setSmsConsent(consent);
         when(customers.findByIdAndShopId(7L, 1L)).thenReturn(Optional.of(customer));
         when(twilio.configured()).thenReturn(true);
+    }
+
+    private void firstTextAt(Instant time) {
+        when(messages.findFirstByShopIdAndPhoneAndInboundFalseOrderByCreatedAtAsc(1L, "+13135550100"))
+            .thenReturn(Optional.of(new Message(1L, "+13135550100", false, "hi", "SM1", time)));
     }
 
     @Test
@@ -84,6 +98,73 @@ class ServicesTest {
     }
 
     @Test
+    void noTextWithoutTwilio() {
+        customer(true);
+        when(twilio.configured()).thenReturn(false);
+        assertEquals("Twilio is not set up on the server.",
+            messageService.send(1L, 7L, new MessageRequest("hi"), principal));
+        assertFalse(messageService.conversation(1L, 7L, principal).configured());
+        verify(twilio, never()).repliesFrom(any());
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"555-0100", "23135550100"})
+    void noTextToAnUnusablePhone(String phone) {
+        customer(true, phone);
+        assertEquals("This customer needs a 10-digit US or Canadian phone number.",
+            messageService.send(1L, 7L, new MessageRequest("hi"), principal));
+        assertEquals("", messageService.conversation(1L, 7L, principal).warning());
+        verify(twilio, never()).repliesFrom(any());
+    }
+
+    @Test
+    void aPhoneMayStartWithTheCountryCode() {
+        customer(true, "1 (313) 555-0100");
+        messageService.send(1L, 7L, new MessageRequest("hi"), principal);
+        verify(twilio).send("+13135550100", "hi");
+    }
+
+    @Test
+    void repliesAreNotFetchedBeforeTheFirstText() {
+        customer(true);
+        messageService.conversation(1L, 7L, principal);
+        verify(twilio, never()).repliesFrom(any());
+    }
+
+    @Test
+    void theChatStillOpensWhenTwilioIsDown() {
+        customer(true);
+        firstTextAt(Instant.EPOCH);
+        when(twilio.repliesFrom(any())).thenThrow(new RestClientException("down"));
+        assertEquals("Could not check Twilio for replies.", messageService.conversation(1L, 7L, principal).warning());
+    }
+
+    @Test
+    void longRepliesAreShortenedWithoutCuttingAnEmojiInHalf() {
+        customer(true);
+        firstTextAt(Instant.EPOCH);
+        when(twilio.repliesFrom(any())).thenReturn(List.of(new TwilioClient.Reply("a", "😀".repeat(1601), Instant.now())));
+        messageService.conversation(1L, 7L, principal);
+        var saved = ArgumentCaptor.forClass(Message.class);
+        verify(replies).saveIfNew(saved.capture());
+        assertEquals("😀".repeat(1600), saved.getValue().getBody());
+    }
+
+    @Test
+    void leavingAShopWorksWithoutADefaultShop() {
+        Shop shop = mock(Shop.class);
+        when(shop.getId()).thenReturn(1L);
+        User user = new User();
+        user.getShops().add(shop);
+        UserRepository users = mock(UserRepository.class);
+        when(users.findByEmail("a@b.com")).thenReturn(Optional.of(user));
+        new ShopService(mock(ShopRepository.class), users).leaveShop(1L, principal);
+        assertTrue(user.getShops().isEmpty());
+        assertNull(user.getDefaultShop());
+    }
+
+    @Test
     void sentTextsAreSaved() {
         customer(true);
         when(twilio.send("+13135550100", "hi")).thenReturn("SM1");
@@ -106,8 +187,7 @@ class ServicesTest {
     void onlyRepliesAfterTheFirstTextAreKeptAndDuplicatesAreIgnored() {
         customer(true);
         Instant first = Instant.parse("2026-01-01T00:00:00Z");
-        when(messages.findFirstByShopIdAndPhoneAndInboundFalseOrderByCreatedAtAsc(1L, "+13135550100"))
-            .thenReturn(Optional.of(new Message(1L, "+13135550100", false, "hi", "SM1", first)));
+        firstTextAt(first);
         when(twilio.repliesFrom("+13135550100")).thenReturn(List.of(
             new TwilioClient.Reply("old", "old", first.minusSeconds(1)),
             new TwilioClient.Reply("duplicate", "a", first.plusSeconds(1)),

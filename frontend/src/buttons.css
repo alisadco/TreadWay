@@ -1,3 +1,8 @@
+/* a field that needs fixing, and the message under it */
+body input[aria-invalid='true'] { border-color: #b42318; outline: 1px solid #b42318; }
+.field-error { color: #b42318; font-size: .85rem; font-weight: 400; }
+.items td:first-child .field-error { display: block; width: auto; white-space: normal; }
+.new-ticket .row:has(.field-error):not(:has(button)) { align-items: flex-start; }
 /* one set of buttons for the whole app:
    default = outlined, btn-primary = main action, btn-money = takes payment, btn-danger = removes something */
 body button:not(.dot, .tag-dot, .tag-add, .tag-delete, .tag-remove, .choice, .link, .topnav button, .board-list button),

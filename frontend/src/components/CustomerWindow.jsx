@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import Window from './Window'
 import { Field, describe } from './fields'
+import useErrors from './useErrors'
+import { customerErrors, firstError, trimmed } from './validate'
 
 export default function CustomerWindow({ api, customer, prefill, onSaved, onAddCar, onEditCar, onClose }) {
   const [form, setForm] = useState(() => customer
@@ -9,8 +11,10 @@ export default function CustomerWindow({ api, customer, prefill, onSaved, onAddC
   const [initial] = useState(() => JSON.stringify(form))
   const [history, setHistory] = useState(null)
   const [error, setError] = useState('')
+  const errors = customerErrors(form)
+  const shown = useErrors(errors)
   const field = (label, key, props) => (
-    <Field label={label} value={form[key]} set={(v) => setForm({ ...form, [key]: v })} {...props} />
+    <Field label={label} value={form[key]} set={(v) => setForm({ ...form, [key]: v })} {...shown.field(key)} {...props} />
   )
 
   async function attempt(task) {
@@ -20,9 +24,12 @@ export default function CustomerWindow({ api, customer, prefill, onSaved, onAddC
 
   // saving first means a new customer exists before a car is added
   const save = async () => {
-    if (!form.firstName.trim() || !form.phone?.trim()) throw new Error('Enter a first name and phone number.')
-    if (!customer) return api.addCustomer(form)
-    await api.editCustomer(customer.id, form)
+    if (firstError(errors)) {
+      shown.showAll()
+      throw new Error(firstError(errors))
+    }
+    if (!customer) return api.addCustomer(trimmed(form))
+    await api.editCustomer(customer.id, trimmed(form))
     return api.getCustomer(customer.id)
   }
 
@@ -42,10 +49,10 @@ export default function CustomerWindow({ api, customer, prefill, onSaved, onAddC
     <Window onClose={finish}>
       <div className="new-ticket">
         <h2>Customer</h2>
-        <div className="row">{field('First', 'firstName')}{field('Last', 'lastName')}</div>
-        {field('Phone number', 'phone', { type: 'tel' })}
-        {field('Email', 'email', { type: 'email' })}
-        <div className="row">{field('Address', 'address')}{field('City', 'city')}</div>
+        <div className="row">{field('First', 'firstName', { maxLength: 59 })}{field('Last', 'lastName', { maxLength: 60 })}</div>
+        {field('Phone number', 'phone', { type: 'tel', maxLength: 30 })}
+        {field('Email', 'email', { type: 'email', maxLength: 255 })}
+        <div className="row">{field('Address', 'address', { maxLength: 200 })}{field('City', 'city', { maxLength: 80 })}</div>
         <div className="row">{field('State', 'state', { maxLength: 2 })}{field('Zip code', 'zip', { maxLength: 10 })}</div>
 
         <fieldset>

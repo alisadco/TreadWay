@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ticketApi } from '../api'
 import printReorder, { toReorder } from './printReorder'
+import { firstError, stockErrors, trimmed } from './validate'
 import './Shop.css'
 
 const FIELDS = [['name', 'Item name'], ['cost', 'Cost'], ['price', 'Sell price'], ['quantity', 'Stock'], ['minQty', 'Min'], ['maxQty', 'Max']]
@@ -11,6 +12,8 @@ export default function Inventory({ shopId }) {
   const [query, setQuery] = useState('')
   const [form, setForm] = useState(null) // the item being added or edited
   const [error, setError] = useState('')
+  const [tried, setTried] = useState(false) // marks bad boxes after a save was attempted
+  const errors = form ? stockErrors(form) : {}
   const api = ticketApi(shopId)
   const skip = useRef(false) // true while saving or cancelling
   const load = () => api.inventory().then(setRows)
@@ -20,16 +23,21 @@ export default function Inventory({ shopId }) {
 
   function open(item) {
     skip.current = false
+    setTried(false)
+    setError('')
     setForm(item)
   }
 
   // the row saves itself when you press Enter or click anywhere outside it
-  async function commit(row) {
-    if (skip.current || !row.checkValidity() || !form.name.trim()) return
-    if (Number(form.maxQty) < Number(form.minQty)) return setError('Max can’t be lower than min.')
+  async function commit() {
+    if (skip.current) return
+    if (firstError(errors)) {
+      setTried(true)
+      return setError(firstError(errors))
+    }
     skip.current = true
     try {
-      await api.saveItem(form)
+      await api.saveItem(trimmed(form))
       await load()
       setForm((current) => (current === form ? null : current))
       setError('')
@@ -52,17 +60,17 @@ export default function Inventory({ shopId }) {
   }
 
   const editor = () => (
-    <form key="form" className="stock-row" onSubmit={(e) => e.preventDefault()}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) commit(e.currentTarget) }}
-      onKeyDown={(e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') commit(e.currentTarget) }}>
+    <form key="form" className="stock-row" noValidate onSubmit={(e) => e.preventDefault()}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) commit() }}
+      onKeyDown={(e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') commit() }}>
       {FIELDS.map(([key, label]) => (
-        <input key={key} required aria-label={label} placeholder={label} value={form[key]}
+        <input key={key} aria-label={label} aria-invalid={tried && errors[key] ? true : undefined} placeholder={label} value={form[key]}
           {...(key === 'name' ? { maxLength: 200, autoFocus: true }
             : { type: 'number', step: 'any', min: key === 'quantity' ? undefined : 0 })}
           onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
       ))}
       <button type="button" onMouseDown={(e) => e.preventDefault()}
-        onClick={() => { skip.current = true; setForm(null) }}>Cancel</button>
+        onClick={() => { skip.current = true; setForm(null); setError('') }}>Cancel</button>
     </form>
   )
 
@@ -71,7 +79,7 @@ export default function Inventory({ shopId }) {
   return (
     <div className="inventory">
       <div className="bar">
-        <input type="search" aria-label="Search inventory" placeholder="Search" value={query}
+        <input type="search" aria-label="Search inventory" placeholder="Search" maxLength={100} value={query}
           onChange={(e) => setQuery(e.target.value)} />
         <button className="btn-primary" type="button" onClick={() => open({ ...EMPTY })}>New item</button>
         <button type="button" onClick={report}>Print reorder report</button>

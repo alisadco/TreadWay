@@ -1,5 +1,8 @@
 import { cents, sum } from './Items'
 
+// a number box being retyped is briefly empty, so it is saved as 0
+export const cleanItems = (items) => items.map((i) => ({ ...i, qty: Number(i.qty) || 0, price: Number(i.price) || 0 }))
+
 // line.price is the price before changes (the items' sum when there are items)
 export default function lineMath(line, items, shop, invoiced) {
   const old = line.extra ?? {}

@@ -29,7 +29,6 @@ public class ShopProfile {
     @Column(name = "tax_labor")
     private boolean taxLabor;
 
-    public Long getId() { return id; }
     public String getName() { return name; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }

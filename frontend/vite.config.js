@@ -11,6 +11,7 @@ export default defineConfig({
   server: { proxy: { '/api': 'http://localhost:8080' } },
   test: {
     projects: [
+      { extends: true, test: { name: 'unit', environment: 'jsdom', include: ['src/**/*.test.{js,jsx}'] } },
       {
         extends: true,
         plugins: [

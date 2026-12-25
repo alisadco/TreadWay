@@ -4,6 +4,7 @@ import com.treadbay.backend.dto.CustomerRequest;
 import com.treadbay.backend.dto.CustomerResponse;
 import com.treadbay.backend.service.CustomerService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import java.security.Principal;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,7 +26,8 @@ public class CustomerController {
     }
 
     @GetMapping
-    public List<CustomerResponse> search(@PathVariable Long shopId, @RequestParam String q, Principal principal) {
+    public List<CustomerResponse> search(@PathVariable Long shopId, @RequestParam @Size(max = 100) String q,
+            Principal principal) {
         return customerService.search(shopId, q, principal);
     }
 

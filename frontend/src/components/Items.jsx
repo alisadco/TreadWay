@@ -1,3 +1,6 @@
+import { FieldError } from './fields'
+import { firstError, itemErrors } from './validate'
+
 export const cents = (n) => Math.round(n * 100) / 100
 export const sum = (items) => cents(items.reduce((t, i) => t + cents((Number(i.qty) || 0) * (Number(i.price) || 0)), 0))
 const KINDS = { part: ['Part', 'Qty', 'Price'], labor: ['Labor', 'Hours', 'Rate'], misc: ['Misc', 'Qty', 'Price'] }
@@ -21,7 +24,7 @@ export default function Items({ items, stock, onChange, blockEmpty }) {
   }
 
   const number = (item, n, key, label) => (
-    <input type="number" min="0" step="any" aria-label={label}
+    <input type="number" min="0" step="any" aria-label={label} aria-invalid={itemErrors(item)[key] ? true : undefined}
       value={key === 'charge' ? item.charge ?? (sum([item]) || '') : item[key]}
       onChange={(e) => type(item, n, key, e.target.value === '' ? '' : Number(e.target.value))} />
   )
@@ -34,7 +37,9 @@ export default function Items({ items, stock, onChange, blockEmpty }) {
             {items.map((item, n) => (
               <tr key={n}>
                 <td><small>{KINDS[item.kind][0]}</small>
-                  <input aria-label="Item name" value={item.name} onChange={(e) => edit(n, { name: e.target.value })} /></td>
+                  <input aria-label="Item name" maxLength={200} value={item.name} aria-invalid={itemErrors(item).name ? true : undefined}
+                    onChange={(e) => edit(n, { name: e.target.value })} />
+                  <FieldError>{firstError(itemErrors(item))}</FieldError></td>
                 <td>{number(item, n, 'qty', KINDS[item.kind][1])}</td>
                 <td>{number(item, n, 'price', KINDS[item.kind][2])}</td>
                 <td>{item.kind === 'labor' && number(item, n, 'charge', 'Charge')}</td>
