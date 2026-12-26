@@ -32,6 +32,16 @@ def test_drag_a_ticket_above_another(board):
     shows(board, "Estimate", [two, one])
 
 
+def test_drag_a_ticket_with_a_finger(board):
+    one, two = board.tickets
+    board.touch_drag(board.card(one), board.column("Working"), y=200)
+    shows(board, "Working", [one])
+    board.until(lambda: {"ticketId": one, "columnId": "work"} in board.get("/board")["placements"], "the move was not saved")
+    board.not_see("Grand total")  # letting go doesn't open the ticket
+    board.touch_drag(board.card(two), board.column("Working"), y=200, hold=0)  # a swipe
+    shows(board, "Estimate", [two])
+
+
 def test_an_unpaid_ticket_cannot_go_to_invoice(board):
     one, two = board.tickets
     board.drag(board.card(one), board.column("Invoice"), y=200)

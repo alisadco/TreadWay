@@ -94,6 +94,16 @@ button.board-add { min-height: 3rem; border-style: dashed; background: none; col
 .list-row { display: flex; align-items: center; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
 .list-row > :first-child { flex: 1; justify-content: flex-start; min-width: 0; white-space: normal; text-align: left; }
 
+/* dragging with a finger: a long press lifts the card instead of selecting its text */
+@media (any-pointer: coarse) {
+  [draggable] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  [draggable] input { -webkit-user-select: text; user-select: text; }
+}
+.touch-dragging .board { scroll-snap-type: none; }
+[data-lifted] { opacity: .35; }
+.touch-ghost { position: fixed; z-index: 10; display: block; height: auto; margin: 0; padding: 0; overflow: visible; pointer-events: none; opacity: .95; }
+.touch-ghost > * { rotate: 2deg; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lifted); }
+
 /* a question or a notice */
 .window.ask { width: min(100vw - 2rem, 26rem); height: fit-content; margin: auto; padding: 1.25rem; border-radius: 14px; }
 .ask p { white-space: pre-line; overflow-wrap: anywhere; font-weight: 600; }

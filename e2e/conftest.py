@@ -10,6 +10,8 @@ from selenium.common.exceptions import (ElementClickInterceptedException, Elemen
                                         NoAlertPresentException, StaleElementReferenceException, TimeoutException,
                                         UnexpectedAlertPresentException)
 from selenium.webdriver import ActionChains, Keys
+from selenium.webdriver.common.actions.action_builder import ActionBuilder
+from selenium.webdriver.common.actions.pointer_input import PointerInput
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -126,7 +128,8 @@ class App:
 
     def answer(self, words, yes=True):
         """Checks what a question or notice says, then answers it."""
-        box = self.find("//dialog[@role='alertdialog']")
+        box = self.until(lambda: next(iter(self.driver.find_elements(By.CSS_SELECTOR, "dialog.ask[open]")), None),
+                         f"no question saying: {words}")
         assert words in box.text
         box.find_elements(By.TAG_NAME, "button")[-1 if yes else 0].click()
 
@@ -162,6 +165,14 @@ class App:
         """Really drags with the mouse. y moves the drop above or below the middle."""
         (ActionChains(self.driver).move_to_element(thing).click_and_hold().move_by_offset(8, 8).pause(0.1)
          .move_to_element_with_offset(target, 0, y).pause(0.1).move_by_offset(1, 1).pause(0.1).release().perform())
+
+    def touch_drag(self, thing, target, y=0, hold=0.6):
+        """Presses with a finger, holds, slides to the target and lets go."""
+        actions = ActionBuilder(self.driver, mouse=PointerInput("touch", "finger"), duration=300)
+        finger = actions.pointer_action
+        finger.move_to(thing, 0, 0).pointer_down().pause(hold)
+        finger.move_to(target, 0, y).pause(0.3).pointer_up()
+        actions.perform()
 
     # straight to the server, to prepare a test quickly or to check what was really saved
 

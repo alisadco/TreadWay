@@ -61,7 +61,7 @@ export default function ColumnManager({ shopId, onChanged }) {
   return (
     <section className="box">
       <h3>Board columns</h3>
-      <small>Drag to reorder. Estimate always comes first and Invoice last.</small>
+      <small>Drag to reorder; on a touch screen, press and hold first. Estimate always comes first and Invoice last.</small>
       {board?.columns.length === 0 && <span>No added columns yet.</span>}
       <ul className="column-list">
         {board?.columns.map((column, i) => (
