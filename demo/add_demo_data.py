@@ -311,7 +311,7 @@ def add_tickets(app, people, stock):
 def main():
     if len(sys.argv) > 2 or sys.argv[1:] in (["-h"], ["--help"]):
         sys.exit(__doc__)
-    app = App(sys.argv[1] if len(sys.argv) == 2 else "https://treadway.alisadco.com")
+    app = App(sys.argv[1] if len(sys.argv) == 2 else "https://treadbay.alisadco.com")
     email = input("Email: ").strip()
     password = getpass.getpass("Password (stays hidden while you type): ")
     try:
