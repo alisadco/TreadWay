@@ -7,7 +7,7 @@ import Messages from './Messages'
 import VinScanner from './VinScanner'
 import Window from './Window'
 import { decodeVin } from './vin'
-import { ann, car, click, server, type, until, startFakeServer } from '../test/fakeServer'
+import { ann, car, click, decide, server, type, until, startFakeServer } from '../test/fakeServer'
 
 const scanner = vi.hoisted(() => ({ start: vi.fn() }))
 vi.mock('@zxing/browser', () => ({ BrowserMultiFormatReader: class { decodeFromConstraints = scanner.start } }))
@@ -54,23 +54,22 @@ describe('car window', () => {
   })
 
   it('asks before closing with something missing', () => {
-    confirm.mockReturnValue(false)
     const { onClose } = open()
     type('Make', 'Kia')
     click('Close')
-    expect(confirm).toHaveBeenCalledWith('Year is required.\nClose without saving?')
+    decide('Year is required.\nClose without saving?', false)
     expect(onClose).not.toHaveBeenCalled()
-    confirm.mockReturnValue(true)
     click('Close')
+    decide('Close without saving?')
     expect(onClose).toHaveBeenCalled()
   })
 
   it('needs an owner, who can be searched for', async () => {
-    confirm.mockReturnValue(false)
     server.replies['GET /customers'] = [ann]
     const { onPickOwner, onNewOwner } = open({ owner: null })
     for (const [label, value] of [['Year', 2019], ['Make', 'Kia'], ['Model', 'Rio']]) type(label, value)
     click('Close')
+    decide('Choose an owner first.', false)
     expect(screen.getByText('Choose an owner first.')).toBeTruthy()
     type('Customer', 'ann')
     fireEvent.click(await screen.findByText(/^Ann Lee/))
@@ -155,8 +154,9 @@ describe('customer window', () => {
     const { onClose } = open()
     type('City', 'Detroit')
     click('Close')
-    await until(() => expect(onClose).toHaveBeenCalled())
-    expect(confirm).toHaveBeenCalledWith('No.\nClose without saving?')
+    await screen.findByRole('alertdialog')
+    decide('No.\nClose without saving?')
+    expect(onClose).toHaveBeenCalled()
   })
 })
 

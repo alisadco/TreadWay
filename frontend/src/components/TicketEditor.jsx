@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ask from './ask'
 import CustomerWindow from './CustomerWindow'
 import CarWindow from './CarWindow'
 import { CustomerSearch, FieldError, SearchField, describe } from './fields'
@@ -321,7 +322,11 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
         </section>
         <Payments api={api} ticketId={ticket.id} total={total} beforePay={persist}
           onChange={(paidSum) => { setPaid(paidSum); setError(''); onChanged() }} />
-        <button className="btn-danger" type="button" onClick={() => window.confirm('Delete this ticket?') && (autosave.cancel(), setError(''), onDelete().catch(fail))}>Delete ticket</button>
+        <button className="btn-danger" type="button" onClick={() => ask('Delete this ticket?', 'Delete', () => {
+          autosave.cancel()
+          setError('')
+          onDelete().catch(fail)
+        })}>Delete ticket</button>
       </aside>
       </div>
 

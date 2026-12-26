@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ask from './ask'
 import Window, { WindowHead } from './Window'
 import { CustomerSearch, Field } from './fields'
 import VinScanner from './VinScanner'
@@ -49,7 +50,7 @@ export default function CarWindow({ api, car, owner, odo, onPickOwner, onNewOwne
 
   async function save() {
     setError('')
-    const problem = (message) => (window.confirm(`${message}\nClose without saving?`) ? onClose() : setError(message))
+    const problem = (message) => ask(`${message}\nClose without saving?`, 'Close without saving', onClose, () => setError(message))
     if (firstError(errors)) {
       shown.showAll()
       return problem(firstError(errors))

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ask from './ask'
 import TicketBoard from './TicketBoard'
 import TicketEditor from './TicketEditor'
 import { getBoard, getTickets, saveBoard, ticketApi } from '../api'
@@ -19,8 +20,8 @@ export default function ShopBoard({ shopId, shopName }) {
   const unsaved = useRef('') // why the open ticket can't be saved, if anything
 
   function closeTicket() {
-    if (unsaved.current && !window.confirm(`${unsaved.current}\nClose without saving?`)) return
-    setOpenId(null)
+    if (!unsaved.current) return setOpenId(null)
+    ask(`${unsaved.current}\nClose without saving?`, 'Close without saving', () => setOpenId(null))
   }
 
   useEffect(() => {

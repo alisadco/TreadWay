@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ShopBoard from './ShopBoard'
 import { printHtml } from './printHtml'
-import { ann, car, click, rotate, server, ticket, tire, topWindow, type, until, startFakeServer } from '../test/fakeServer'
+import { ann, car, click, decide, rotate, server, ticket, tire, topWindow, type, until, startFakeServer } from '../test/fakeServer'
 
 vi.mock('./printHtml', async (original) => ({ ...await original(), printHtml: vi.fn() }))
 startFakeServer()
@@ -106,12 +106,11 @@ describe('services', () => {
     type('Price', '-5')
     expect((await screen.findAllByText('Not saved yet. Price must be 0 or more.')).length).toBeGreaterThan(0)
     expect(saves()).toHaveLength(0)
-    confirm.mockReturnValue(false)
     click('Close')
-    expect(confirm).toHaveBeenCalledWith('Price must be 0 or more.\nClose without saving?')
+    decide('Price must be 0 or more.\nClose without saving?', false)
     expect(total()).toBeTruthy()
-    confirm.mockReturnValue(true)
     click('Close')
+    decide('Close without saving?')
     expect(screen.queryByText(/^Grand total/)).toBeNull()
   })
 
@@ -120,7 +119,7 @@ describe('services', () => {
     type('Price', '33')
     click('Close')
     await until(() => expect(lastSave()?.services[0].price).toBe(33))
-    expect(confirm).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 })
 
@@ -208,6 +207,7 @@ describe('customer and vehicle', () => {
     fireEvent.click(screen.getAllByText('Edit')[0])
     server.replies['GET /customers/7'] = { ...ann, cars: [] }
     click('Remove', topWindow())
+    decide('Remove Red 2019 Honda Fit')
     await until(() => expect(lastSave()).toMatchObject({ customerId: 7, vehicleId: null }))
   })
 })
@@ -242,10 +242,12 @@ describe('payments', () => {
     await openTicket()
     server.refuse('POST /tickets/1/payments/9/delete', 409, 'It is invoiced.')
     fireEvent.click(await screen.findByText('Remove'))
+    decide('Remove this payment record?')
     expect(await screen.findByText('It is invoiced.')).toBeTruthy()
     server.replies['POST /tickets/1/payments/9/delete'] = undefined
     server.replies['GET /tickets/1/payments'] = []
     click('Remove')
+    decide('Remove this payment record?')
     expect(await screen.findByText('Unpaid')).toBeTruthy()
   })
 
@@ -297,7 +299,9 @@ describe('the rest of the ticket', () => {
     await openTicket()
     type('Price', '99')
     server.replies['GET /tickets'] = []
+    vi.stubGlobal('confirm', () => false) // what a browser does when its pop-ups are switched off
     click('Delete ticket')
+    decide('Delete this ticket?')
     await until(() => expect(screen.queryByText(/^Grand total/)).toBeNull())
     expect(server.sent('/tickets/1/delete')).toHaveLength(1)
     expect(saves()).toHaveLength(0)
@@ -307,6 +311,7 @@ describe('the rest of the ticket', () => {
     await openTicket()
     server.refuse('POST /tickets/1/delete', 409, 'Remove its payments first.')
     click('Delete ticket')
+    decide('Delete this ticket?')
     expect(await screen.findAllByText('Remove its payments first.')).not.toHaveLength(0)
   })
 

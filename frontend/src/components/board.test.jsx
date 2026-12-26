@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import ColumnManager from './ColumnManager'
 import ShopBoard from './ShopBoard'
 import TicketBoard from './TicketBoard'
-import { click, server, ticket, type, until, startFakeServer } from '../test/fakeServer'
+import { click, decide, server, ticket, type, until, startFakeServer } from '../test/fakeServer'
 
 startFakeServer()
 
@@ -237,11 +237,13 @@ describe('managing columns', () => {
     const onChanged = await open()
     fireEvent.click((await screen.findAllByText('Delete'))[0])
     expect((await screen.findByRole('alert')).textContent).toContain('Move the 1 ticket(s) out of “A”')
-    confirm.mockReturnValueOnce(false)
     fireEvent.click(screen.getAllByText('Delete')[1])
-    await until(() => expect(confirm).toHaveBeenCalledTimes(1))
+    await screen.findByRole('alertdialog')
+    decide('Delete the empty', false)
     expect(server.sent('/board')).toHaveLength(0)
     fireEvent.click(screen.getAllByText('Delete')[1])
+    await screen.findByRole('alertdialog')
+    decide('Delete the empty')
     await until(() => expect(onChanged).toHaveBeenCalled())
     expect(server.sent('/board')).toEqual([{ columns: [{ id: 'a', name: 'A' }], placements: [{ ticketId: 1, columnId: 'a' }] }])
     server.refuse('GET /tickets', 500)

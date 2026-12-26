@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ask from './ask'
 import Icon from './Icon'
 import { ticketApi } from '../api'
 import printReorder, { toReorder } from './printReorder'
@@ -102,7 +103,7 @@ export default function Inventory({ shopId }) {
             <span>{r.maxQty}</span>
             <span className="actions">
               <button className="btn-small" type="button" onClick={() => open(r)}>Edit</button>
-              <button className="btn-small btn-danger" type="button" onClick={() => window.confirm(`Delete ${r.name}?`) && run(api.deleteItem(r.id))}>Delete</button>
+              <button className="btn-small btn-danger" type="button" onClick={() => ask(`Delete ${r.name}?`, 'Delete', () => run(api.deleteItem(r.id)))}>Delete</button>
             </span>
           </div>
         )))}

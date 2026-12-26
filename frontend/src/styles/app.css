@@ -94,6 +94,12 @@ button.board-add { min-height: 3rem; border-style: dashed; background: none; col
 .list-row { display: flex; align-items: center; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
 .list-row > :first-child { flex: 1; justify-content: flex-start; min-width: 0; white-space: normal; text-align: left; }
 
+/* a yes-or-no question */
+.window.ask { width: min(100vw - 2rem, 26rem); height: fit-content; margin: auto; padding: 1.25rem; border-radius: 14px; }
+.ask p { white-space: pre-line; overflow-wrap: anywhere; font-weight: 600; }
+.ask div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1.25rem; }
+.ask .btn-danger { border-color: currentColor; }
+
 /* search boxes that open a list */
 .dropdown { position: relative; }
 .menu { position: absolute; z-index: 2; inset: calc(100% + .25rem) 0 auto; display: flex; flex-direction: column; max-height: 17rem; overflow-y: auto; padding: .35rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-lifted); }

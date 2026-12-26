@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import App from './App'
 import { printHtml } from './components/printHtml'
-import { click, server, type, until, startFakeServer } from './test/fakeServer'
+import { click, decide, server, type, until, startFakeServer } from './test/fakeServer'
 
 startFakeServer()
 
@@ -89,13 +89,13 @@ it('switches, adds and leaves shops', async () => {
   expect(screen.getByText('Join shop')).toBeTruthy()
   click('Create or join a shop')
   click('Leave shop')
+  decide('ABCD2345')
   await until(() => expect(server.sent('/leave')).toHaveLength(1))
-  expect(confirm.mock.calls[0][0]).toContain('ABCD2345')
   expect(await screen.findByText('+ New ticket')).toBeTruthy()
 
   click(/Shops/)
-  confirm.mockReturnValue(false)
   click('Leave shop')
+  decide('from your account?', false)
   expect(server.sent('/leave')).toHaveLength(1)
   server.refuse('POST /api/shops/2/default', 500)
   fireEvent.change(screen.getByLabelText('Current shop'), { target: { value: '2' } })

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ask from './ask'
 import { getBoard, getTickets, saveBoard } from '../api'
 
 export default function ColumnManager({ shopId, onChanged }) {
@@ -20,7 +21,14 @@ export default function ColumnManager({ shopId, onChanged }) {
         setError(`Move the ${count} ticket(s) out of “${column.name}” before deleting it.`)
         return
       }
-      if (!window.confirm(`Delete the empty “${column.name}” column?`)) return
+      ask(`Delete the empty “${column.name}” column?`, 'Delete', () => removeEmpty(column))
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  async function removeEmpty(column) {
+    try {
       const next = {
         columns: board.columns.filter((c) => c.id !== column.id),
         placements: board.placements.filter((p) => p.columnId !== column.id),

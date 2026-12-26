@@ -98,7 +98,6 @@ describe('forms', () => {
 
   it('does not send a customer with a bad email, and trims a good one', async () => {
     HTMLDialogElement.prototype.showModal = vi.fn()
-    vi.stubGlobal('confirm', () => false)
     const api = { addCustomer: vi.fn().mockResolvedValue({ id: 1, cars: [] }) }
     const onSaved = vi.fn()
     render(<CustomerWindow api={api} prefill={{ ...customer, firstName: ' Sam ' }} onSaved={onSaved} onClose={() => {}} />)
@@ -106,6 +105,7 @@ describe('forms', () => {
     const close = screen.getByLabelText('Close')
     fireEvent.change(email, { target: { value: 'sam@home' } })
     fireEvent.click(close)
+    fireEvent.click(await screen.findByText('Cancel'))
     expect((await screen.findAllByText('Email must look like name@example.com.')).length).toBeGreaterThan(0)
     expect(api.addCustomer).not.toHaveBeenCalled()
     fireEvent.change(email, { target: { value: 'sam@home.com' } })

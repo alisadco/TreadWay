@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ask from './ask'
 import Window, { WindowHead } from './Window'
 import { Field, describe } from './fields'
 import useErrors from './useErrors'
@@ -40,8 +41,7 @@ export default function CustomerWindow({ api, customer, prefill, onSaved, onAddC
       onSaved(await save())
       onClose()
     } catch (e) {
-      if (window.confirm(`${e.message}\nClose without saving?`)) onClose()
-      else setError(e.message)
+      ask(`${e.message}\nClose without saving?`, 'Close without saving', onClose, () => setError(e.message))
     }
   }
 
@@ -74,10 +74,10 @@ export default function CustomerWindow({ api, customer, prefill, onSaved, onAddC
                 if (JSON.stringify(form) !== initial) onSaved(await save())
                 onEditCar(c)
               })}>{describe(c)}</button>
-              <button className="btn-small btn-danger" type="button" onClick={() => window.confirm(`Remove ${describe(c)}?`) && attempt(async () => {
+              <button className="btn-small btn-danger" type="button" onClick={() => ask(`Remove ${describe(c)}?`, 'Remove', () => attempt(async () => {
                 await api.removeCar(customer.id, c.id)
                 onSaved(await api.getCustomer(customer.id), c.id)
-              })}>Remove</button>
+              }))}>Remove</button>
             </div>
           ))}
         </section>

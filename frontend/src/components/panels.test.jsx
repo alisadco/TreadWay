@@ -4,7 +4,7 @@ import Inventory from './Inventory'
 import Services from './Services'
 import ShopProfile from './ShopProfile'
 import { printHtml } from './printHtml'
-import { click, server, tire, type, until, startFakeServer } from '../test/fakeServer'
+import { click, decide, server, tire, type, until, startFakeServer } from '../test/fakeServer'
 
 vi.mock('./printHtml', async (original) => ({ ...await original(), printHtml: vi.fn() }))
 startFakeServer()
@@ -60,15 +60,17 @@ describe('inventory', () => {
     type('Search inventory', 'zzz')
     expect(screen.getByText('No items match.')).toBeTruthy()
     type('Search inventory', 'TIRE')
-    confirm.mockReturnValueOnce(false)
     click('Delete')
+    decide('Delete Tire?', false)
     expect(server.sent('/inventory/5/delete')).toHaveLength(0)
     server.refuse('POST /inventory/5/delete', 500)
     click('Delete')
+    decide('Delete Tire?')
     expect(await screen.findByRole('alert')).toBeTruthy()
     server.replies['POST /inventory/5/delete'] = undefined
     server.replies['GET /inventory'] = []
     click('Delete')
+    decide('Delete Tire?')
     expect(await screen.findByText('No items yet.')).toBeTruthy()
   })
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ask from './ask'
 import { paymentProblem } from './validate'
 
 export default function Payments({ api, ticketId, total, beforePay, onChange }) {
@@ -49,8 +50,8 @@ export default function Payments({ api, ticketId, total, beforePay, onChange }) 
       {payments.map((p) => (
         <div key={p.id} className="list-row">
           <span>{p.date}, {p.method === 'CARD' ? 'Card' : 'Cash'}, ${Number(p.amount).toFixed(2)}</span>
-          <button className="btn-small btn-danger" type="button" disabled={busy} onClick={() => window.confirm('Remove this payment record?')
-            && change(() => api.removePayment(ticketId, p.id))}>Remove</button>
+          <button className="btn-small btn-danger" type="button" disabled={busy} onClick={() => ask('Remove this payment record?', 'Remove',
+            () => change(() => api.removePayment(ticketId, p.id)))}>Remove</button>
         </div>
       ))}
       {balance > 0 && (<>

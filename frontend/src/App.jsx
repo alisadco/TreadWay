@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ask from './components/ask'
 import AuthForm from './components/AuthForm'
 import ShopSetup from './components/ShopSetup'
 import ShopBoard from './components/ShopBoard'
@@ -102,7 +103,7 @@ export default function App() {
 
   const leave = () => {
     const message = `Remove ${shop.name} from your account? To rejoin you need this code: ${shop.joinCode}`
-    if (window.confirm(message)) addShop(() => leaveShop(shop.id))
+    ask(message, 'Leave shop', () => addShop(() => leaveShop(shop.id)))
   }
 
   const setup = (
