@@ -1,4 +1,4 @@
-"""Fills a TreadWay shop with made-up customers, cars, tires, services and tickets.
+"""Fills a TreadBay shop with made-up customers, cars, tires, services and tickets.
 
     python add_demo_data.py                              the live app
     python add_demo_data.py http://localhost:5173        another copy of the app
@@ -172,7 +172,7 @@ class App:
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookies))
 
     def send(self, method, path, body=None, form=False):
-        headers = {"User-Agent": "treadway-demo-data"}
+        headers = {"User-Agent": "treadbay-demo-data"}
         if method == "POST":
             token = next((c.value for c in self.cookies if c.name == "XSRF-TOKEN"), "")
             headers["X-XSRF-TOKEN"] = urllib.parse.unquote(token)
@@ -318,7 +318,7 @@ def main():
         me = app.login(email, password)
         shop = next((s for s in me["shops"] if s["id"] == me["defaultShopId"]), None)
         if not shop:
-            sys.exit("This account has no shop selected. Create or pick one in TreadWay first.")
+            sys.exit("This account has no shop selected. Create or pick one in TreadBay first.")
         if input(f'Add demo data to the shop "{shop["name"]}" at {app.address}? Type yes: ').strip().lower() != "yes":
             sys.exit("Nothing was added.")
         app.shop = shop["id"]
@@ -329,7 +329,7 @@ def main():
         sys.exit("Wrong email or password." if "/auth/login: 401" in str(problem) else f"Stopped: {problem}\nIt is safe to run this again.")
     except urllib.error.URLError as problem:
         sys.exit(f"Could not reach {app.address}: {problem.reason}")
-    print("Done. Refresh TreadWay to see it.")
+    print("Done. Refresh TreadBay to see it.")
 
 
 if __name__ == "__main__":
