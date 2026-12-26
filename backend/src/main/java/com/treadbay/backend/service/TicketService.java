@@ -97,7 +97,11 @@ public class TicketService {
         access.requireMember(shopId, principal);
         tickets.findByIdAndShopId(ticketId, shopId).ifPresent(ticket -> {
             // money records must be removed on purpose before a ticket can be deleted
-            if (!ticket.getPayments().isEmpty()) throw Errors.conflict();
+            if (!ticket.getPayments().isEmpty()) {
+                throw Errors.conflict(board.isInvoiced(shopId, ticketId)
+                    ? "This ticket has payments. Move it out of Invoice and remove them, then delete it."
+                    : "This ticket has payments. Remove them first, then delete it.");
+            }
             tickets.delete(ticket);
         });
         board.removeTicket(shopId, ticketId);

@@ -47,7 +47,9 @@ public class PaymentService {
 
     public void remove(Long shopId, Long ticketId, Long paymentId, Principal principal) {
         access.requireMember(shopId, principal);
-        if (board.isInvoiced(shopId, ticketId)) throw Errors.conflict();
+        if (board.isInvoiced(shopId, ticketId)) {
+            throw Errors.conflict("This ticket is in Invoice. Move it to another column first, then remove the payment.");
+        }
         payments.deleteByIdAndTicketIdAndTicketShopId(paymentId, ticketId, shopId);
     }
 }

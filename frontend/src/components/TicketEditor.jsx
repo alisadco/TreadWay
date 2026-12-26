@@ -320,8 +320,8 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
           <div className="money-row grand">Grand total: <b>${total.toFixed(2)}</b></div>
         </section>
         <Payments api={api} ticketId={ticket.id} total={total} beforePay={persist}
-          onChange={(paidSum) => { setPaid(paidSum); onChanged() }} />
-        <button className="btn-danger" type="button" onClick={() => window.confirm('Delete this ticket?') && (autosave.cancel(), onDelete().catch(fail))}>Delete ticket</button>
+          onChange={(paidSum) => { setPaid(paidSum); setError(''); onChanged() }} />
+        <button className="btn-danger" type="button" onClick={() => window.confirm('Delete this ticket?') && (autosave.cancel(), setError(''), onDelete().catch(fail))}>Delete ticket</button>
       </aside>
       </div>
 

@@ -111,7 +111,8 @@ class TicketsIT extends ApiTest {
         assertEquals("CASH", payments.get(0).get("method").stringValue());
         assertEquals(0, read(200, path(999999) + "/payments").size());
 
-        send(409, path(id) + "/delete"); // payments must be removed first
+        String refusal = send(409, path(id) + "/delete").get("message").stringValue();
+        assertEquals("This ticket has payments. Remove them first, then delete it.", refusal);
         for (JsonNode payment : payments) send(200, path(id) + "/payments/" + payment.get("id") + "/delete");
         send(200, path(id) + "/delete");
         send(200, path(id) + "/delete"); // already gone
@@ -133,7 +134,10 @@ class TicketsIT extends ApiTest {
         send(200, path(id), ticket(null, null, line("Rotate", 90)));
         send(200, path(id), ticket(null, null, line("Rotate", 100))); // still covered by what was paid
         long payment = read(200, path(id) + "/payments").get(0).get("id").asLong();
-        send(409, path(id) + "/payments/" + payment + "/delete");
+        String refusal = send(409, path(id) + "/payments/" + payment + "/delete").get("message").stringValue();
+        assertEquals("This ticket is in Invoice. Move it to another column first, then remove the payment.", refusal);
+        refusal = send(409, path(id) + "/delete").get("message").stringValue();
+        assertEquals("This ticket has payments. Move it out of Invoice and remove them, then delete it.", refusal);
     }
 
     @Test
