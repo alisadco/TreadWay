@@ -1,4 +1,4 @@
-import { cents, sum } from './Items'
+import { cents, sum } from './money'
 
 // a number box being retyped is briefly empty, so it is saved as 0
 export const cleanItems = (items) => items.map((i) => ({ ...i, qty: Number(i.qty) || 0, price: Number(i.price) || 0 }))

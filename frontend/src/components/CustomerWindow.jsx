@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import ask from './ask'
 import Window, { WindowHead } from './Window'
-import { Field, describe } from './fields'
+import { Field } from './fields'
+import describe from './describe'
 import useErrors from './useErrors'
 import { customerErrors, firstError, trimmed } from './validate'
 

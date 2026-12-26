@@ -1,3 +1,5 @@
+import { tell } from './ask'
+
 // shrinks or grows any picture to fit a 640x640 PNG
 export default function LogoInput({ logo, onChange }) {
   async function pick(e) {
@@ -13,7 +15,7 @@ export default function LogoInput({ logo, onChange }) {
       canvas.getContext('2d').drawImage(image, (640 - w) / 2, (640 - h) / 2, w, h)
       onChange(canvas.toDataURL('image/png'))
     } catch {
-      window.alert('That file could not be read as a picture.')
+      tell('That file could not be read as a picture.')
     }
   }
 

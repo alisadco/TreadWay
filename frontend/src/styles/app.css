@@ -94,7 +94,7 @@ button.board-add { min-height: 3rem; border-style: dashed; background: none; col
 .list-row { display: flex; align-items: center; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
 .list-row > :first-child { flex: 1; justify-content: flex-start; min-width: 0; white-space: normal; text-align: left; }
 
-/* a yes-or-no question */
+/* a question or a notice */
 .window.ask { width: min(100vw - 2rem, 26rem); height: fit-content; margin: auto; padding: 1.25rem; border-radius: 14px; }
 .ask p { white-space: pre-line; overflow-wrap: anywhere; font-weight: 600; }
 .ask div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1.25rem; }

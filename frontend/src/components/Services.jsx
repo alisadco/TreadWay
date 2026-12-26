@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import { ticketApi } from '../api'
-import Items, { sum } from './Items'
+import Items from './Items'
+import { sum } from './money'
 import { cleanItems } from './lineMath'
 import { MAX_CATALOG, firstError, serviceErrors } from './validate'
+
+const newKey = () => Date.now() // tells rows apart on screen; never saved
 
 export default function Services({ shopId }) {
   const [rows, setRows] = useState(null)
@@ -49,7 +52,7 @@ export default function Services({ shopId }) {
         </div>
         <button className="btn-primary" type="button" disabled={rows.length >= MAX_CATALOG} onClick={() => {
           setQuery('')
-          change([{ key: Date.now(), name: '', items: [], open: true }, ...rows])
+          change([{ key: newKey(), name: '', items: [], open: true }, ...rows])
         }}>New service</button>
       </div>
       {message && <p role="status">{message}</p>}
@@ -69,7 +72,7 @@ export default function Services({ shopId }) {
                 <div className="bar">
                 <button type="button" disabled={rows.length >= MAX_CATALOG} onClick={() => {
                   // the copy goes right below, opened, ready to rename
-                  const copy = { key: Date.now(), open: true, name: `${r.name.slice(0, 193)} (copy)`,
+                  const copy = { key: newKey(), open: true, name: `${r.name.slice(0, 193)} (copy)`,
                     items: r.items.map((item) => ({ ...item })) }
                   change(rows.flatMap((x) => (x.key === r.key ? [{ ...x, open: false }, copy] : [x])))
                 }}>Duplicate service</button>

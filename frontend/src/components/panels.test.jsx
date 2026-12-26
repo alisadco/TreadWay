@@ -194,7 +194,8 @@ describe('shop profile', () => {
     expect((await screen.findByAltText('Shop logo')).src).toBe('data:image/png;base64,AAAA')
     expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 160, 640, 320)
     fireEvent.change(input, { target: { files: [new File([], 'a.txt')] } })
-    await until(() => expect(alert).toHaveBeenCalled())
+    await screen.findByRole('alertdialog')
+    decide('could not be read as a picture')
     vi.restoreAllMocks()
   })
 

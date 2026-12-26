@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react'
 
-export const describe = (c) =>
-  [c.color, c.year, c.make, c.model, c.trim, c.plate && `(${c.plate})`].filter(Boolean).join(' ')
-
 export function Field({ label, value, set, error, ...props }) {
   return (
     <label>{label}
@@ -19,20 +16,19 @@ export function FieldError({ children }) {
 // a search field with a dropdown of matches and a "new" option at the bottom
 export function SearchField({ label, placeholder, search, preset = [], newLabel, onNew }) {
   const [text, setText] = useState('')
-  const [results, setResults] = useState([])
+  const [results, setResults] = useState({ list: [] }) // and the text they are for
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    setResults([])
     if (text.trim().length < 2) return
     let current = true
     const timer = setTimeout(() => {
-      search(text).then((list) => current && setResults(list)).catch(() => {})
+      search(text).then((list) => current && setResults({ text, list })).catch(() => {})
     }, 250)
     return () => { current = false; clearTimeout(timer) }
   }, [text])
 
-  const options = text.trim().length < 2 ? preset : results
+  const options = text.trim().length < 2 ? preset : results.text === text ? results.list : []
   return (
     <div className="dropdown" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
       <Field label={label} placeholder={placeholder} autoComplete="off" maxLength={100} value={text}

@@ -55,7 +55,7 @@ describe('moving tickets', () => {
   it('only lets paid tickets into Invoice', () => {
     showBoard()
     fireEvent.drop(column('Invoice'), drag(1))
-    expect(alert).toHaveBeenCalled()
+    decide('isn’t fully paid')
     expect(cards('Invoice')).toEqual([])
     fireEvent.drop(column('Invoice'), drag(2))
     expect(cards('Invoice')).toEqual(['#2'])

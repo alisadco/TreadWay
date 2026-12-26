@@ -19,6 +19,9 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      'no-alert': 'error', // visitors can switch browser pop-ups off; use components/ask.js
+    },
   },
   ...storybook.configs['flat/recommended'],
 ])

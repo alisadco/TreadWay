@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import ask from './ask'
 import CustomerWindow from './CustomerWindow'
 import CarWindow from './CarWindow'
-import { CustomerSearch, FieldError, SearchField, describe } from './fields'
+import { CustomerSearch, FieldError, SearchField } from './fields'
 import Payments from './Payments'
 import Messages from './Messages'
 import useAutosave from './useAutosave'
@@ -11,7 +11,9 @@ import printReceipt from './printReceipt'
 import Window, { WindowHead } from './Window'
 import Icon from './Icon'
 import StockLookup from './StockLookup'
-import Items, { cents, sum } from './Items'
+import Items from './Items'
+import { cents, sum } from './money'
+import describe from './describe'
 import { MAX_TICKET_SERVICES, firstError, serviceErrors } from './validate'
 
 export default function TicketEditor({ ticket, shopName, api, columns, columnId, onMove, onChanged, onProblem, onDelete, onClose }) {
@@ -94,6 +96,7 @@ export default function TicketEditor({ ticket, shopName, api, columns, columnId,
   // open tickets pick up a changed tax rate
   useEffect(() => {
     if (!lines || !shop || column === 'invoice') return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- runs once, and saving to the server is the point
     if (lines.some((l) => l.saved !== undefined && calc(l).total !== Number(l.saved))) persist().catch(fail)
   }, [!!lines && !!shop])
 

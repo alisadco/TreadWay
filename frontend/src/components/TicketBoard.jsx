@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { tell } from './ask'
 import TicketCard from './TicketCard'
 import { money } from './money'
 import { columnProblem } from './validate'
@@ -61,7 +62,7 @@ export default function TicketBoard({ tickets = SAMPLE_TICKETS, initialColumns =
     if (!ticket) return
     if (columnId === INVOICE.id && columnOf(ticket) !== INVOICE.id
         && !(ticket.price > 0 && ticket.paid >= ticket.price)) {
-      window.alert('This ticket isn’t fully paid, so it can’t go to Invoice.')
+      tell('This ticket isn’t fully paid, so it can’t go to Invoice.')
       return
     }
     const next = ordered

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { sum } from './Items'
+import { sum } from './money'
 import lineMath from './lineMath'
 import { cleanVin, decodeVin } from './vin'
 import findStock from './findStock'

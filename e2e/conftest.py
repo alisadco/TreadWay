@@ -125,19 +125,10 @@ class App:
         self.until(lambda: text not in self.words(), f"still there: {text}")
 
     def answer(self, words, yes=True):
-        """Checks what a question or a browser pop-up says, then answers it."""
-        def alert():
-            try:
-                return self.driver.switch_to.alert
-            except NoAlertPresentException:
-                boxes = self.driver.find_elements(By.CSS_SELECTOR, "dialog.ask[open]")
-                return boxes[0] if boxes else None
-        popup = self.until(alert, f"no pop-up saying: {words}")
-        assert words in popup.text
-        if hasattr(popup, "accept"):
-            popup.accept() if yes else popup.dismiss()
-        else:
-            popup.find_elements(By.TAG_NAME, "button")[1 if yes else 0].click()
+        """Checks what a question or notice says, then answers it."""
+        box = self.find("//dialog[@role='alertdialog']")
+        assert words in box.text
+        box.find_elements(By.TAG_NAME, "button")[-1 if yes else 0].click()
 
     def close(self):
         """Closes the window on top and waits for it to go."""

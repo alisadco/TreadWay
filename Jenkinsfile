@@ -39,6 +39,7 @@ pipeline {
                 stage('Frontend') {
                     steps {
                         sh 'docker build --target test -t treadbay-frontend-test frontend'
+                        sh 'docker run --rm treadbay-frontend-test npm run lint'
                         sh 'docker run --name treadbay-frontend-test-$TAG treadbay-frontend-test'
                     }
                     post {

@@ -5,7 +5,7 @@ import { paymentProblem } from './validate'
 export default function Payments({ api, ticketId, total, beforePay, onChange }) {
   const [payments, setPayments] = useState([])
   const [method, setMethod] = useState('CARD')
-  const [amount, setAmount] = useState('')
+  const [typed, setTyped] = useState(null) // the amount typed, and the balance it was for
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const paid = payments.reduce((sum, p) => sum + Number(p.amount), 0)
@@ -15,8 +15,8 @@ export default function Payments({ api, ticketId, total, beforePay, onChange }) 
     api.payments(ticketId).then(setPayments).catch((e) => setError(e.message))
   }, [])
 
-  // fill in what is still owed; it can be lowered to take a deposit
-  useEffect(() => setAmount(balance ? balance.toFixed(2) : ''), [balance])
+  // starts at what is still owed; it can be lowered to take a deposit
+  const amount = typed?.balance === balance ? typed.amount : balance ? balance.toFixed(2) : ''
 
   async function change(task) {
     setBusy(true)
@@ -25,6 +25,7 @@ export default function Payments({ api, ticketId, total, beforePay, onChange }) 
       await task()
       const list = await api.payments(ticketId)
       setPayments(list)
+      setTyped(null)
       onChange(list.reduce((sum, p) => sum + Number(p.amount), 0))
     } catch (e) {
       setError(e.message)
@@ -63,7 +64,7 @@ export default function Payments({ api, ticketId, total, beforePay, onChange }) 
             </select>
           </label>
           <label>Amount ($)
-            <input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setTyped({ balance, amount: e.target.value })} />
           </label>
         </div>
           <button className="btn-money" type="button" disabled={busy} onClick={record}>Record payment</button>

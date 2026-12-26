@@ -1,8 +1,7 @@
 import { FieldError } from './fields'
+import { sum } from './money'
 import { firstError, itemErrors } from './validate'
 
-export const cents = (n) => Math.round(n * 100) / 100
-export const sum = (items) => cents(items.reduce((t, i) => t + cents((Number(i.qty) || 0) * (Number(i.price) || 0)), 0))
 const KINDS = { part: ['Part', 'Qty', 'Price'], labor: ['Labor', 'Hours', 'Rate'], misc: ['Misc', 'Qty', 'Price'] }
 
 export default function Items({ items, stock, onChange, blockEmpty }) {

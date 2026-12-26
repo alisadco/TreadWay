@@ -60,7 +60,6 @@ export function startFakeServer() {
     server.replies = defaults()
     server.requests = []
     vi.stubGlobal('fetch', vi.fn(answer))
-    vi.stubGlobal('alert', vi.fn())
     // parts of the browser that jsdom leaves out
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
     Element.prototype.scrollIntoView = () => Promise.resolve() // as newer browsers do
@@ -77,11 +76,11 @@ export function startFakeServer() {
 export const type = (label, value, scope = screen) =>
   fireEvent.change(scope.getByLabelText(label), { target: { value } })
 export const click = (name, scope = screen) => fireEvent.click(scope.getByRole('button', { name }))
-/** Checks what the app's yes-or-no question says, then answers it. */
+/** Checks what the app's question or notice says, then answers it. */
 export const decide = (words, yes = true) => {
   const box = screen.getByRole('alertdialog')
   expect(box.textContent).toContain(words)
-  fireEvent.click(within(box).getAllByRole('button')[yes ? 1 : 0])
+  fireEvent.click(within(box).getAllByRole('button').at(yes ? -1 : 0))
 }
 /** The window opened last. */
 export const topWindow = () => within(screen.getAllByRole('dialog').at(-1))
