@@ -47,7 +47,7 @@ In Jenkins, open **Manage Jenkins > Credentials > System > Global credentials > 
 
 1. Choose **New Item**, name it `treadbay`, pick **Pipeline**.
 2. Under **Pipeline**, choose **Pipeline script from SCM**, then **Git**.
-3. Repository URL: `https://github.com/alisadco/TreadWay.git`. Branch: `*/main`. Script path: `Jenkinsfile`.
+3. Repository URL: `https://github.com/alisadco/TreadBay.git`. Branch: `*/main`. Script path: `Jenkinsfile`.
 4. Save and press **Build Now** once. After that it checks GitHub by itself.
 
 The first build downloads everything and takes the longest. The app is then at `http://<truenas-ip>:8088`.
